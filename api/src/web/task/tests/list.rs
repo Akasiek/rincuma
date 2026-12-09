@@ -583,3 +583,161 @@ fn parses_due_interval_query_parameters() -> Result<(), Box<dyn std::error::Erro
     assert!(Query::<ListTasksQuery>::try_from_uri(&invalid).is_err());
     Ok(())
 }
+
+#[tokio::test]
+async fn lists_only_tasks_without_project() -> Result<(), Box<dyn std::error::Error>> {
+    let (state, user) = state_with_user().await?;
+    let mut db = state.db().clone();
+    let now = Timestamp::now();
+    let project = toasty::create!(Project {
+        name: "Project".to_owned(),
+        owner_id: user.id,
+        created_at: now,
+        updated_at: now,
+    })
+    .exec(&mut db)
+    .await?;
+    let inbox = insert_task(
+        &mut db,
+        user.id,
+        "Inbox",
+        now,
+        None,
+        None,
+        TaskPriority::None,
+    )
+    .await?;
+    insert_task(
+        &mut db,
+        user.id,
+        "In project",
+        now,
+        None,
+        Some(project.id),
+        TaskPriority::None,
+    )
+    .await?;
+
+    let response = list_for(
+        &state,
+        user.id,
+        ListTasksQuery {
+            without_project: true,
+            ..ListTasksQuery::default()
+        },
+    )
+    .await?;
+
+    let ids: Vec<_> = response.items.iter().map(|task| task.id).collect();
+    assert_eq!(ids, [inbox.id]);
+    Ok(())
+}
+
+#[tokio::test]
+async fn includes_unfinished_overdue_tasks_before_due_window()
+-> Result<(), Box<dyn std::error::Error>> {
+    let (state, user) = state_with_user().await?;
+    let mut db = state.db().clone();
+    let past = Timestamp::from_second(1)?;
+    let window_start = Timestamp::from_second(1_000)?;
+    let in_window = Timestamp::from_second(1_500)?;
+    let window_end = Timestamp::from_second(2_000)?;
+    let overdue = insert_due_task(&mut db, user.id, "Overdue", Some(past), None).await?;
+    let due_today = insert_due_task(&mut db, user.id, "Today", Some(in_window), None).await?;
+    let completed_today = insert_due_task(
+        &mut db,
+        user.id,
+        "Done today",
+        Some(in_window),
+        Some(in_window),
+    )
+    .await?;
+    insert_due_task(&mut db, user.id, "Done long ago", Some(past), Some(past)).await?;
+    insert_due_task(&mut db, user.id, "Later", Some(window_end), None).await?;
+    insert_due_task(&mut db, user.id, "No date", None, None).await?;
+
+    let response = list_for(
+        &state,
+        user.id,
+        ListTasksQuery {
+            status: TaskStatus::All,
+            due_from: Some(window_start),
+            due_before: Some(window_end),
+            include_overdue: true,
+            sort_by: TaskSort::DueAt,
+            order: SortOrder::Asc,
+            ..ListTasksQuery::default()
+        },
+    )
+    .await?;
+
+    let ids: Vec<_> = response.items.iter().map(|task| task.id).collect();
+    assert_eq!(ids, [overdue.id, due_today.id, completed_today.id]);
+    Ok(())
+}
+
+#[tokio::test]
+async fn sorts_completed_tasks_by_completion_time() -> Result<(), Box<dyn std::error::Error>> {
+    let (state, user) = state_with_user().await?;
+    let mut db = state.db().clone();
+    let created = Timestamp::from_second(1)?;
+    let earlier = insert_task(
+        &mut db,
+        user.id,
+        "Earlier",
+        created,
+        Some(Timestamp::from_second(10)?),
+        None,
+        TaskPriority::None,
+    )
+    .await?;
+    let later = insert_task(
+        &mut db,
+        user.id,
+        "Later",
+        created,
+        Some(Timestamp::from_second(20)?),
+        None,
+        TaskPriority::None,
+    )
+    .await?;
+
+    let response = list_for(
+        &state,
+        user.id,
+        ListTasksQuery {
+            status: TaskStatus::Completed,
+            sort_by: TaskSort::CompletedAt,
+            order: SortOrder::Desc,
+            ..ListTasksQuery::default()
+        },
+    )
+    .await?;
+
+    let ids: Vec<_> = response.items.iter().map(|task| task.id).collect();
+    assert_eq!(ids, [later.id, earlier.id]);
+    Ok(())
+}
+
+#[tokio::test]
+async fn rejects_conflicting_project_and_overdue_filters() -> Result<(), Box<dyn std::error::Error>>
+{
+    let (state, user) = state_with_user().await?;
+    let invalid_queries = [
+        ListTasksQuery {
+            without_project: true,
+            project_id: Some(1),
+            ..ListTasksQuery::default()
+        },
+        ListTasksQuery {
+            include_overdue: true,
+            ..ListTasksQuery::default()
+        },
+    ];
+
+    for request in invalid_queries {
+        let result = list_for(&state, user.id, request).await;
+        assert!(result.is_err());
+    }
+    Ok(())
+}

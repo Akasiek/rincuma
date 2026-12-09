@@ -6,7 +6,7 @@ use axum::{
 };
 use jiff::Timestamp;
 use serde::Deserialize;
-use toasty::stmt::{List, Query as DbQuery};
+use toasty::stmt::{Expr, List, Query as DbQuery};
 
 use crate::{
     app_state::AppState,
@@ -42,6 +42,7 @@ pub(super) enum TaskSort {
     #[default]
     CreatedAt,
     UpdatedAt,
+    CompletedAt,
 }
 
 #[derive(Deserialize, Default)]
@@ -49,10 +50,12 @@ pub(super) enum TaskSort {
 pub(in crate::web::task) struct ListTasksQuery {
     status: TaskStatus,
     project_id: Option<i64>,
+    without_project: bool,
     priority: Option<TaskPriority>,
     tag_id: Option<i64>,
     due_from: Option<Timestamp>,
     due_before: Option<Timestamp>,
+    include_overdue: bool,
     sort_by: TaskSort,
     order: SortOrder,
     limit: Option<usize>,
@@ -65,12 +68,7 @@ pub(in crate::web::task) async fn list(
     Query(request): Query<ListTasksQuery>,
 ) -> Result<Json<PageResponse<TaskResponse>>, TaskError> {
     let page = Page::new(request.limit, request.offset).ok_or_else(TaskError::bad_request)?;
-    if request.project_id.is_some_and(|id| id <= 0) || request.tag_id.is_some_and(|id| id <= 0) {
-        return Err(TaskError::bad_request());
-    }
-    if let (Some(from), Some(before)) = (request.due_from, request.due_before)
-        && from >= before
-    {
+    if !is_valid_query(&request) {
         return Err(TaskError::bad_request());
     }
 
@@ -127,6 +125,22 @@ pub(in crate::web::task) async fn list(
     Ok(Json(PageResponse::new(items, total, &page)))
 }
 
+fn is_valid_query(request: &ListTasksQuery) -> bool {
+    let has_invalid_id =
+        request.project_id.is_some_and(|id| id <= 0) || request.tag_id.is_some_and(|id| id <= 0);
+    let has_empty_due_window = matches!(
+        (request.due_from, request.due_before),
+        (Some(from), Some(before)) if from >= before
+    );
+    let has_conflicting_project = request.without_project && request.project_id.is_some();
+    let has_overdue_without_start = request.include_overdue && request.due_from.is_none();
+
+    !(has_invalid_id
+        || has_empty_due_window
+        || has_conflicting_project
+        || has_overdue_without_start)
+}
+
 async fn fetch_task_ids_by_tag(
     db: &mut toasty::Db,
     tag_id: Option<i64>,
@@ -150,7 +164,23 @@ fn filtered_tasks(
     if let Some(latest_completed) = latest_completed {
         query = query.filter(visible_occurrences(latest_completed));
     }
-    query = match request.status {
+    query = filter_by_status(query, request.status, now);
+    query = filter_by_project(query, request);
+    if let Some(priority) = request.priority {
+        query = query.filter(Task::fields().priority().eq(priority));
+    }
+    if let Some(tagged_task_ids) = tagged_task_ids {
+        query = query.filter(Task::fields().id().in_list(tagged_task_ids));
+    }
+    filter_by_due_window(query, request)
+}
+
+fn filter_by_status(
+    query: DbQuery<List<Task>>,
+    status: TaskStatus,
+    now: Timestamp,
+) -> DbQuery<List<Task>> {
+    match status {
         TaskStatus::Active => query.filter(Task::fields().completed_at().is_none()),
         TaskStatus::Completed => query.filter(Task::fields().completed_at().is_some()),
         TaskStatus::Overdue => query
@@ -160,23 +190,50 @@ fn filtered_tasks(
             .filter(Task::fields().completed_at().is_none())
             .filter(Task::fields().due_at().gt(Some(now))),
         TaskStatus::All => query,
+    }
+}
+
+fn filter_by_project(query: DbQuery<List<Task>>, request: &ListTasksQuery) -> DbQuery<List<Task>> {
+    if request.without_project {
+        return query.filter(Task::fields().project_id().is_none());
+    }
+
+    match request.project_id {
+        Some(project_id) => query.filter(Task::fields().project_id().eq(project_id)),
+        None => query,
+    }
+}
+
+/// Keeps tasks due inside the window; with `include_overdue`, also unfinished tasks due before it.
+fn filter_by_due_window(
+    query: DbQuery<List<Task>>,
+    request: &ListTasksQuery,
+) -> DbQuery<List<Task>> {
+    let Some(window) = due_window(request.due_from, request.due_before) else {
+        return query;
     };
-    if let Some(project_id) = request.project_id {
-        query = query.filter(Task::fields().project_id().eq(project_id));
+
+    match request.due_from.filter(|_| request.include_overdue) {
+        Some(from) => query.filter(window.or(unfinished_due_before(from))),
+        None => query.filter(window),
     }
-    if let Some(priority) = request.priority {
-        query = query.filter(Task::fields().priority().eq(priority));
+}
+
+fn due_window(from: Option<Timestamp>, before: Option<Timestamp>) -> Option<Expr<bool>> {
+    let starts = from.map(|from| Task::fields().due_at().ge(Some(from)));
+    let ends = before.map(|before| Task::fields().due_at().lt(Some(before)));
+
+    match (starts, ends) {
+        (Some(starts), Some(ends)) => Some(starts.and(ends)),
+        (starts, ends) => starts.or(ends),
     }
-    if let Some(tagged_task_ids) = tagged_task_ids {
-        query = query.filter(Task::fields().id().in_list(tagged_task_ids));
-    }
-    if let Some(from) = request.due_from {
-        query = query.filter(Task::fields().due_at().ge(Some(from)));
-    }
-    if let Some(before) = request.due_before {
-        query = query.filter(Task::fields().due_at().lt(Some(before)));
-    }
-    query
+}
+
+fn unfinished_due_before(from: Timestamp) -> Expr<bool> {
+    Task::fields()
+        .completed_at()
+        .is_none()
+        .and(Task::fields().due_at().lt(Some(from)))
 }
 
 fn sorted_tasks(
@@ -209,6 +266,14 @@ fn sorted_tasks(
         }
         (TaskSort::UpdatedAt, SortOrder::Desc) => query.order_by((
             Task::fields().updated_at().desc(),
+            Task::fields().id().desc(),
+        )),
+        (TaskSort::CompletedAt, SortOrder::Asc) => query.order_by((
+            Task::fields().completed_at().asc(),
+            Task::fields().id().asc(),
+        )),
+        (TaskSort::CompletedAt, SortOrder::Desc) => query.order_by((
+            Task::fields().completed_at().desc(),
             Task::fields().id().desc(),
         )),
     }
