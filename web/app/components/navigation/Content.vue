@@ -1,6 +1,9 @@
 <script setup lang="ts">
 const emit = defineEmits<{ navigate: [] }>();
-const applicationItems = builtInViews;
+const preferences = useNavigationPreferencesStore();
+const applicationItems = computed(() =>
+  preferences.builtInViewItems.filter((view) => !view.hidden),
+);
 const personalItems = [{ to: "/settings", icon: "carbon:settings", label: "Settings" }];
 </script>
 

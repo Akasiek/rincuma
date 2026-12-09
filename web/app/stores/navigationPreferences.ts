@@ -1,15 +1,32 @@
 import type { NavigationPreferences, NavigationSection } from "#shared/types/navigationPreferences";
 
+type SavingKey = NavigationSection | "defaultView" | "builtInViews";
+
+const emptyPreferences = (): NavigationPreferences => ({
+  projects_open: null,
+  tags_open: null,
+  default_view: null,
+  built_in_view_order: null,
+  hidden_built_in_views: null,
+});
+
 export const useNavigationPreferencesStore = defineStore("navigation-preferences", () => {
   const userStore = useUserStore();
   const requestFetch = useRequestFetch();
-  const preferences = ref<NavigationPreferences>({
-    projects_open: null,
-    tags_open: null,
-    default_view: null,
-  });
+  const preferences = ref<NavigationPreferences>(emptyPreferences());
   const loadedFor = ref<number | null>(null);
-  const saving = reactive({ projects: false, tags: false, defaultView: false });
+  const saving = reactive<Record<SavingKey, boolean>>({
+    projects: false,
+    tags: false,
+    defaultView: false,
+    builtInViews: false,
+  });
+  const builtInViewItems = computed(() =>
+    arrangeBuiltInViews(
+      preferences.value.built_in_view_order,
+      preferences.value.hidden_built_in_views,
+    ),
+  );
 
   async function load() {
     const ownerId = userStore.user?.id;
@@ -27,61 +44,66 @@ export const useNavigationPreferencesStore = defineStore("navigation-preferences
     return preferences.value[`${section}_open`] ?? count <= 6;
   }
 
-  async function setOpen(section: NavigationSection, open: boolean) {
-    if (saving[section]) {
+  /** Applies `patch` right away and restores the patched fields when the request fails. */
+  async function savePatch(
+    savingKey: SavingKey,
+    patch: Partial<NavigationPreferences>,
+    path: string,
+    body: Record<string, unknown>,
+  ) {
+    if (saving[savingKey]) {
       return;
     }
 
     const ownerId = userStore.user?.id;
-    const key = `${section}_open` as const;
-    const previous = preferences.value[key];
-    preferences.value[key] = open;
-    saving[section] = true;
+    const previous = { ...preferences.value };
+    preferences.value = { ...preferences.value, ...patch };
+    saving[savingKey] = true;
 
     try {
-      await requestFetch(`/api/preferences/navigation/${section}`, {
-        method: "PUT",
-        body: { open },
-      });
+      await requestFetch(`/api/preferences/navigation/${path}`, { method: "PUT", body });
     } catch (error) {
       if (userStore.user?.id === ownerId) {
-        preferences.value[key] = previous;
+        const restored = Object.keys(patch).map((key) => [
+          key,
+          previous[key as keyof NavigationPreferences],
+        ]);
+        preferences.value = { ...preferences.value, ...Object.fromEntries(restored) };
       }
       throw error;
     } finally {
-      saving[section] = false;
+      saving[savingKey] = false;
     }
   }
 
-  async function setDefaultView(view: string) {
-    if (saving.defaultView) {
-      return;
-    }
+  function setOpen(section: NavigationSection, open: boolean) {
+    const patch = section === "projects" ? { projects_open: open } : { tags_open: open };
+    return savePatch(section, patch, section, { open });
+  }
 
-    const ownerId = userStore.user?.id;
-    const previous = preferences.value.default_view;
-    preferences.value.default_view = view;
-    saving.defaultView = true;
+  function setDefaultView(view: string) {
+    return savePatch("defaultView", { default_view: view }, "default-view", { view });
+  }
 
-    try {
-      await requestFetch("/api/preferences/navigation/default-view", {
-        method: "PUT",
-        body: { view },
-      });
-    } catch (error) {
-      if (userStore.user?.id === ownerId) {
-        preferences.value.default_view = previous;
-      }
-      throw error;
-    } finally {
-      saving.defaultView = false;
-    }
+  function setBuiltInViews(order: string[], hidden: string[]) {
+    const patch = { built_in_view_order: order, hidden_built_in_views: hidden };
+    return savePatch("builtInViews", patch, "built-in-views", { order, hidden });
   }
 
   function clear() {
-    preferences.value = { projects_open: null, tags_open: null, default_view: null };
+    preferences.value = emptyPreferences();
     loadedFor.value = null;
   }
 
-  return { preferences, saving, load, isOpen, setOpen, setDefaultView, clear };
+  return {
+    preferences,
+    saving,
+    builtInViewItems,
+    load,
+    isOpen,
+    setOpen,
+    setDefaultView,
+    setBuiltInViews,
+    clear,
+  };
 });

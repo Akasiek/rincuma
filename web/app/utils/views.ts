@@ -16,6 +16,18 @@ export const builtInViews = [
 
 const fallbackView = "inbox";
 
+/** Orders Built-in views by the saved order (unsaved ones keep their default place at the end) and marks hidden ones. */
+export function arrangeBuiltInViews(order: string[] | null, hidden: string[] | null) {
+  const position = (value: string) => {
+    const index = order?.indexOf(value) ?? -1;
+    return index === -1 ? builtInViews.length : index;
+  };
+
+  return [...builtInViews]
+    .sort((left, right) => position(left.value) - position(right.value))
+    .map((view) => ({ ...view, hidden: hidden?.includes(view.value) ?? false }));
+}
+
 /** Returns the stored Default view, or Inbox when it is unset or its View no longer exists. */
 export function resolveDefaultView(view: string | null, projects: Project[], tags: Tag[]): string {
   if (!view) {
