@@ -1,12 +1,7 @@
 <template>
   <section aria-label="Rincuma" class="min-w-0">
     <div class="flex items-center gap-3">
-      <span
-        class="flex size-8 items-center justify-center rounded-xl bg-light-pine text-light-surface dark:bg-dark-foam dark:text-dark-base"
-        aria-hidden="true"
-      >
-        <Icon name="carbon:checkmark" class="size-6" />
-      </span>
+      <AppLogo class="size-10" />
       <span class="font-serif text-3xl font-bold tracking-tight">Rincuma</span>
     </div>
 

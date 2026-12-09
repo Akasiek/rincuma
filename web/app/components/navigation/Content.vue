@@ -13,9 +13,9 @@ const personalItems = [{ to: "/settings", icon: "carbon:settings", label: "Setti
 <template>
   <div class="flex h-full min-h-0 flex-col">
     <div class="flex shrink-0 items-center justify-between gap-3 px-4 py-5">
-      <div>
-        <h1 class="text-3xl font-black">Rincuma</h1>
-        <hr class="w-12 border-t-2" />
+      <div class="flex items-center gap-1">
+        <AppLogo class="size-8" />
+        <h1 class="text-2xl font-black">Rincuma</h1>
       </div>
       <slot name="actions" />
     </div>
