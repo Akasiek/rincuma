@@ -4,9 +4,11 @@ import type { SelectModelValue, SelectOption, SelectOptionValue } from "#shared/
 import {
   Label,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectItemIndicator,
   SelectItemText,
+  SelectLabel,
   SelectPortal,
   SelectRoot,
   SelectTrigger,
@@ -52,6 +54,16 @@ function onCloseAutoFocus(event: Event) {
 const selectedOptions = computed(() => {
   const values = Array.isArray(props.modelValue) ? props.modelValue : [props.modelValue];
   return props.options.filter((option) => values.includes(option.value));
+});
+
+const optionGroups = computed(() => {
+  const groups = new Map<string, SelectOption[]>();
+  for (const option of props.options) {
+    const label = option.group ?? "";
+    groups.set(label, [...(groups.get(label) ?? []), option]);
+  }
+
+  return [...groups].map(([label, options]) => ({ label, options }));
 });
 
 const selectedLabels = computed(() =>
@@ -136,19 +148,27 @@ function startCreation() {
           class="app-select-content z-60 max-h-(--reka-select-content-available-height) w-(--reka-select-trigger-width) min-w-42 overflow-hidden rounded-md border-2 border-light-highlight-med bg-light-surface font-sans text-sm text-light-text shadow-lg dark:border-dark-highlight-med dark:bg-dark-surface dark:text-dark-text"
         >
           <SelectViewport class="max-h-64 p-1">
-            <SelectItem
-              v-for="option in options"
-              :key="option.value ?? 'none'"
-              :value="option.value"
-              :disabled="option.disabled"
-              class="relative flex cursor-pointer items-center rounded-sm py-2 pr-8 pl-2 wrap-anywhere select-none focus-visible:-outline-offset-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-light-highlight-med dark:data-highlighted:bg-dark-highlight-med"
-            >
-              <slot name="option-icon" :option="option" />
-              <SelectItemText>{{ option.label }}</SelectItemText>
-              <SelectItemIndicator class="absolute right-2 flex items-center">
-                <Icon name="carbon:checkmark" class="size-4" aria-hidden="true" />
-              </SelectItemIndicator>
-            </SelectItem>
+            <SelectGroup v-for="group in optionGroups" :key="group.label">
+              <SelectLabel
+                v-if="group.label"
+                class="px-2 pt-2 pb-1 text-xs text-light-subtle dark:text-dark-subtle"
+              >
+                {{ group.label }}
+              </SelectLabel>
+              <SelectItem
+                v-for="option in group.options"
+                :key="option.value ?? 'none'"
+                :value="option.value"
+                :disabled="option.disabled"
+                class="relative flex cursor-pointer items-center rounded-sm py-2 pr-8 pl-2 wrap-anywhere select-none focus-visible:-outline-offset-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-light-highlight-med dark:data-highlighted:bg-dark-highlight-med"
+              >
+                <slot name="option-icon" :option="option" />
+                <SelectItemText>{{ option.label }}</SelectItemText>
+                <SelectItemIndicator class="absolute right-2 flex items-center">
+                  <Icon name="carbon:checkmark" class="size-4" aria-hidden="true" />
+                </SelectItemIndicator>
+              </SelectItem>
+            </SelectGroup>
             <template v-if="createLabel">
               <hr class="my-1 border border-light-highlight-med dark:border-dark-highlight-med" />
               <SelectItem

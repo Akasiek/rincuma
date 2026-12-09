@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui";
-import { SettingsProjectsPanel, SettingsTagsPanel, SettingsNotificationsPanel } from "#components";
+import {
+  SettingsNavigationPanel,
+  SettingsProjectsPanel,
+  SettingsTagsPanel,
+  SettingsNotificationsPanel,
+} from "#components";
 
 const tabs = [
   {
@@ -14,6 +19,12 @@ const tabs = [
     label: "Tags",
     icon: "carbon:tag",
     panel: SettingsTagsPanel,
+  },
+  {
+    value: "navigation",
+    label: "Navigation",
+    icon: "carbon:menu",
+    panel: SettingsNavigationPanel,
   },
   {
     value: "notifications",

@@ -3,9 +3,13 @@ import type { NavigationPreferences, NavigationSection } from "#shared/types/nav
 export const useNavigationPreferencesStore = defineStore("navigation-preferences", () => {
   const userStore = useUserStore();
   const requestFetch = useRequestFetch();
-  const preferences = ref<NavigationPreferences>({ projects_open: null, tags_open: null });
+  const preferences = ref<NavigationPreferences>({
+    projects_open: null,
+    tags_open: null,
+    default_view: null,
+  });
   const loadedFor = ref<number | null>(null);
-  const saving = reactive({ projects: false, tags: false });
+  const saving = reactive({ projects: false, tags: false, defaultView: false });
 
   async function load() {
     const ownerId = userStore.user?.id;
@@ -49,10 +53,35 @@ export const useNavigationPreferencesStore = defineStore("navigation-preferences
     }
   }
 
+  async function setDefaultView(view: string) {
+    if (saving.defaultView) {
+      return;
+    }
+
+    const ownerId = userStore.user?.id;
+    const previous = preferences.value.default_view;
+    preferences.value.default_view = view;
+    saving.defaultView = true;
+
+    try {
+      await requestFetch("/api/preferences/navigation/default-view", {
+        method: "PUT",
+        body: { view },
+      });
+    } catch (error) {
+      if (userStore.user?.id === ownerId) {
+        preferences.value.default_view = previous;
+      }
+      throw error;
+    } finally {
+      saving.defaultView = false;
+    }
+  }
+
   function clear() {
-    preferences.value = { projects_open: null, tags_open: null };
+    preferences.value = { projects_open: null, tags_open: null, default_view: null };
     loadedFor.value = null;
   }
 
-  return { preferences, saving, load, isOpen, setOpen, clear };
+  return { preferences, saving, load, isOpen, setOpen, setDefaultView, clear };
 });

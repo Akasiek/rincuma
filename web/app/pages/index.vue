@@ -1,10 +1,15 @@
 <script setup lang="ts">
-defineOptions({ name: "InboxPage" });
-useHead({ title: "Inbox" });
+definePageMeta({
+  middleware: () => {
+    const { preferences } = useNavigationPreferencesStore();
+    const { projects, tags } = useDictionariesStore();
+    const view = resolveDefaultView(preferences.default_view, projects, tags);
+
+    return navigateTo(getViewPath(view), { replace: true });
+  },
+});
 </script>
 
 <template>
-  <TaskWorkspace>
-    <TaskList title="Inbox" :filters="{ status: 'active', without_project: true }" />
-  </TaskWorkspace>
+  <div />
 </template>

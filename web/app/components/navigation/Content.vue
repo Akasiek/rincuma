@@ -1,12 +1,6 @@
 <script setup lang="ts">
 const emit = defineEmits<{ navigate: [] }>();
-const applicationItems = [
-  { to: "/", icon: "carbon:task", label: "Inbox" },
-  { to: "/today", icon: "carbon:sun", label: "Today" },
-  { to: "/this-week", icon: "carbon:calendar", label: "Next 7 days" },
-  { to: "/next-30-days", icon: "carbon:calendar-heat-map", label: "Next 30 days" },
-  { to: "/completed", icon: "carbon:checkmark-outline", label: "Completed" },
-];
+const applicationItems = builtInViews;
 const personalItems = [{ to: "/settings", icon: "carbon:settings", label: "Settings" }];
 </script>
 

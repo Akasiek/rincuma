@@ -5,4 +5,5 @@ export interface SelectOption {
   value: SelectOptionValue;
   label: string;
   disabled?: boolean;
+  group?: string;
 }
