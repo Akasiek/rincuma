@@ -7,6 +7,12 @@ const sectionOrder = new Map<string, number>([
   ["completed", 3],
 ]);
 
+const relativeDayLabels = new Map([
+  [-1, "Yesterday"],
+  [0, "Today"],
+  [1, "Tomorrow"],
+]);
+
 export interface TaskGroup {
   id: string;
   label: string;
@@ -33,11 +39,6 @@ export function groupTasks(tasks: Task[], now: Date, timeZone: string): TaskGrou
 
 export function groupTasksByCompletion(tasks: Task[], now: Date, timeZone: string): TaskGroup[] {
   const groups = new Map<string, TaskGroup>();
-  const today = getCalendarDate(now, timeZone);
-  const relativeLabels = new Map([
-    [today.toString(), "Today"],
-    [today.subtract({ days: 1 }).toString(), "Yesterday"],
-  ]);
 
   for (const task of tasks.filter((value) => value.completed_at)) {
     const date = new Date(task.completed_at as string);
@@ -47,8 +48,7 @@ export function groupTasksByCompletion(tasks: Task[], now: Date, timeZone: strin
     if (group) {
       group.tasks.push(task);
     } else {
-      const label = relativeLabels.get(day) ?? formatGroupDate(date, now, timeZone);
-      groups.set(day, { id: day, label, tasks: [task] });
+      groups.set(day, { id: day, label: formatGroupDate(date, now, timeZone), tasks: [task] });
     }
   }
 
@@ -56,7 +56,15 @@ export function groupTasksByCompletion(tasks: Task[], now: Date, timeZone: strin
 }
 
 function formatGroupDate(date: Date, now: Date, timeZone: string): string {
-  return formatDate(date, now, timeZone, { weekday: "long", day: "numeric", month: "long" });
+  const dayOffset = getCalendarDate(date, timeZone).compare(getCalendarDate(now, timeZone));
+  const relativeLabel = relativeDayLabels.get(dayOffset);
+  const dateLabel = formatDate(date, now, timeZone, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+
+  return relativeLabel ? `${relativeLabel}, ${dateLabel}` : dateLabel;
 }
 
 function getTaskSection(task: Task, today: string, now: Date, timeZone: string) {
@@ -72,9 +80,6 @@ function getTaskSection(task: Task, today: string, now: Date, timeZone: string) 
   const day = getDayKey(date, timeZone);
   if (day < today) {
     return { id: "overdue", label: "Overdue" };
-  }
-  if (day === today) {
-    return { id: today, label: "Today" };
   }
 
   return { id: day, label: formatGroupDate(date, now, timeZone) };
