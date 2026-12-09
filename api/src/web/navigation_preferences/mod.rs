@@ -1,3 +1,4 @@
+mod default_view;
 mod handlers;
 mod request;
 mod response;

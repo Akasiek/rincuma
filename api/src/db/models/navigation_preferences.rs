@@ -9,4 +9,5 @@ pub(crate) struct NavigationPreferences {
     pub(crate) owner: Deferred<User>,
     pub(crate) projects_open: Option<bool>,
     pub(crate) tags_open: Option<bool>,
+    pub(crate) default_view: Option<String>,
 }

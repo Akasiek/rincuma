@@ -1,4 +1,4 @@
-use super::handlers::{get_preferences, save_section};
+use super::handlers::{get_preferences, save_default_view, save_section};
 use crate::app_state::AppState;
 use axum::{
     Router,
@@ -8,5 +8,9 @@ use axum::{
 pub(crate) fn router() -> Router<AppState> {
     Router::new()
         .route("/preferences/navigation", get(get_preferences))
+        .route(
+            "/preferences/navigation/default-view",
+            put(save_default_view),
+        )
         .route("/preferences/navigation/{section}", put(save_section))
 }

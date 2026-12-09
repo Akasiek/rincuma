@@ -49,3 +49,8 @@ snapshot_name = "0008_snapshot.toml"
 id = 7121510074466965839
 name = "0009_admin_role.sql"
 snapshot_name = "0009_snapshot.toml"
+
+[[migrations]]
+id = 3741228729965693368
+name = "0010_default_view.sql"
+snapshot_name = "0010_snapshot.toml"

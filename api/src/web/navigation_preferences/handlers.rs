@@ -1,5 +1,6 @@
 use super::{
-    request::{SaveSection, Section},
+    default_view::is_valid_default_view,
+    request::{SaveDefaultView, SaveSection, Section},
     response::PreferencesResponse,
 };
 use crate::{app_state::AppState, db::NavigationPreferences, web::auth::CurrentUser};
@@ -34,6 +35,24 @@ pub(super) async fn save_section(
         Section::Tags => update.tags_open(Some(request.open)),
     };
     update
+        .exec(&mut state.db().clone())
+        .await
+        .map_err(|error| database_error(&error))?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub(super) async fn save_default_view(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+    Json(request): Json<SaveDefaultView>,
+) -> Result<StatusCode, StatusCode> {
+    if !is_valid_default_view(&request.view) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    NavigationPreferences::upsert_by_owner_id(user.id)
+        .default_view(Some(request.view))
         .exec(&mut state.db().clone())
         .await
         .map_err(|error| database_error(&error))?;

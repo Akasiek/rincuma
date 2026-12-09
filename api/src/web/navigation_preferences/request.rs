@@ -12,3 +12,9 @@ pub(super) enum Section {
 pub(super) struct SaveSection {
     pub(super) open: bool,
 }
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct SaveDefaultView {
+    pub(super) view: String,
+}
