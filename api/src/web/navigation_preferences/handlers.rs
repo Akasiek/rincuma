@@ -1,7 +1,7 @@
 use super::{
-    default_view::is_valid_default_view,
-    request::{SaveDefaultView, SaveSection, Section},
+    request::{SaveBuiltInViews, SaveDefaultView, SaveSection, Section},
     response::PreferencesResponse,
+    views::{is_valid_built_in_views, is_valid_default_view},
 };
 use crate::{app_state::AppState, db::NavigationPreferences, web::auth::CurrentUser};
 use axum::{
@@ -53,6 +53,25 @@ pub(super) async fn save_default_view(
 
     NavigationPreferences::upsert_by_owner_id(user.id)
         .default_view(Some(request.view))
+        .exec(&mut state.db().clone())
+        .await
+        .map_err(|error| database_error(&error))?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub(super) async fn save_built_in_views(
+    State(state): State<AppState>,
+    CurrentUser(user): CurrentUser,
+    Json(request): Json<SaveBuiltInViews>,
+) -> Result<StatusCode, StatusCode> {
+    if !is_valid_built_in_views(&request.order, &request.hidden) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    NavigationPreferences::upsert_by_owner_id(user.id)
+        .built_in_view_order(Some(request.order.join(",")))
+        .hidden_built_in_views(Some(request.hidden.join(",")))
         .exec(&mut state.db().clone())
         .await
         .map_err(|error| database_error(&error))?;

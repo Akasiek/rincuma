@@ -18,3 +18,10 @@ pub(super) struct SaveSection {
 pub(super) struct SaveDefaultView {
     pub(super) view: String,
 }
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct SaveBuiltInViews {
+    pub(super) order: Vec<String>,
+    pub(super) hidden: Vec<String>,
+}

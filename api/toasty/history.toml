@@ -54,3 +54,8 @@ snapshot_name = "0009_snapshot.toml"
 id = 3741228729965693368
 name = "0010_default_view.sql"
 snapshot_name = "0010_snapshot.toml"
+
+[[migrations]]
+id = 3888612302821080340
+name = "0011_built_in_views_layout.sql"
+snapshot_name = "0011_snapshot.toml"
