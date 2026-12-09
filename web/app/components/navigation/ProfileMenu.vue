@@ -53,6 +53,7 @@ const initial = computed(() => userStore.user?.email.slice(0, 1).toUpperCase() ?
             class="my-1 h-px bg-light-highlight-med dark:bg-dark-highlight-med"
           />
           <NavigationProfileMenuEditItem :disabled="menuState.isLoggingOut" />
+          <NavigationProfileMenuThemeItem :disabled="menuState.isLoggingOut" />
           <NavigationProfileMenuLogoutItem :menu-state="menuState" />
         </DropdownMenuContent>
       </DropdownMenuPortal>

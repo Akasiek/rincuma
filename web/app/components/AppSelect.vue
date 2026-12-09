@@ -236,9 +236,7 @@ function startCreation() {
   background-color: var(--select-trigger-hover-background, var(--color-light-highlight-med));
 }
 
-@media (prefers-color-scheme: dark) {
-  .compact-trigger:hover {
-    background-color: var(--select-trigger-hover-background, var(--color-dark-highlight-med));
-  }
+:global(.dark) .compact-trigger:hover {
+  background-color: var(--select-trigger-hover-background, var(--color-dark-highlight-med));
 }
 </style>

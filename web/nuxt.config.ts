@@ -8,6 +8,18 @@ export default defineNuxtConfig({
   app: {
     head: {
       link: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
+      // Applies the theme saved by VueUse `useDark` before first paint to avoid a flash.
+      script: [
+        {
+          innerHTML: `(() => {
+            const mode = localStorage.getItem("vueuse-color-scheme") ?? "auto";
+            const prefersDark = matchMedia("(prefers-color-scheme: dark)").matches;
+            const isDark = mode === "dark" || (mode === "auto" && prefersDark);
+            document.documentElement.classList.toggle("dark", isDark);
+          })();`,
+          tagPosition: "head",
+        },
+      ],
     },
   },
   runtimeConfig: {

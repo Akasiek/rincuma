@@ -48,21 +48,19 @@ defineProps<{ titleId: string; title: string; description: string }>();
   border-radius: 0.5rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  .login-card {
-    box-shadow: 0 24px 70px -32px rgb(0 0 0 / 45%);
-  }
+:global(.dark) .login-card {
+  box-shadow: 0 24px 70px -32px rgb(0 0 0 / 45%);
+}
 
-  .login-card :deep(.login-input) {
-    background-color: var(--color-dark-base);
-  }
+:global(.dark) .login-card :deep(.login-input) {
+  background-color: var(--color-dark-base);
+}
 
-  .login-card :deep(.login-input:focus-visible) {
-    outline-color: var(--color-dark-foam);
-  }
+:global(.dark) .login-card :deep(.login-input:focus-visible) {
+  outline-color: var(--color-dark-foam);
+}
 
-  .login-card :deep(.login-input::placeholder) {
-    color: var(--color-dark-muted);
-  }
+:global(.dark) .login-card :deep(.login-input::placeholder) {
+  color: var(--color-dark-muted);
 }
 </style>

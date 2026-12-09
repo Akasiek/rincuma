@@ -103,9 +103,7 @@ function focusTrigger(event: Event) {
   background-color: color-mix(in srgb, currentColor 18%, var(--color-light-surface));
 }
 
-@media (prefers-color-scheme: dark) {
-  .selection-count {
-    background-color: color-mix(in srgb, currentColor 18%, var(--color-dark-surface));
-  }
+:global(.dark) .selection-count {
+  background-color: color-mix(in srgb, currentColor 18%, var(--color-dark-surface));
 }
 </style>

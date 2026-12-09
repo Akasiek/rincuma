@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   :root {
     --focus-outline-color: var(--color-light-text);
@@ -10,10 +12,8 @@
     outline-offset: 2px;
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --focus-outline-color: var(--color-dark-text);
-    }
+  :root.dark {
+    --focus-outline-color: var(--color-dark-text);
   }
 }
 
