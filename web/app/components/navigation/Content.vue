@@ -12,11 +12,15 @@ const personalItems = [{ to: "/settings", icon: "carbon:settings", label: "Setti
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <div class="flex shrink-0 items-center justify-between gap-3 px-4 py-5">
-      <div class="flex items-center gap-1">
+    <div class="flex shrink-0 items-center justify-between gap-3 px-3 py-5">
+      <NuxtLink
+        to="/"
+        class="flex min-w-0 flex-1 items-center gap-1 rounded-md px-1"
+        @click="emit('navigate')"
+      >
         <AppLogo class="size-8" />
         <h1 class="text-2xl font-black">Rincuma</h1>
-      </div>
+      </NuxtLink>
       <slot name="actions" />
     </div>
 
