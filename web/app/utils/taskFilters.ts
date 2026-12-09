@@ -1,5 +1,12 @@
 import type { TaskFilters, TaskListQuery } from "#shared/types/taskFilters";
+import type { TaskPeriod } from "#shared/types/taskFilters";
 import { getCalendarDate } from "./dateTime";
+
+const periodDays: Record<TaskPeriod, number> = {
+  today: 1,
+  "next-seven-days": 7,
+  "next-thirty-days": 30,
+};
 
 export function resolveTaskFilters(
   filters: TaskFilters,
@@ -12,8 +19,7 @@ export function resolveTaskFilters(
   }
 
   const start = getCalendarDate(now, timeZone);
-  const days = period === "today" ? 1 : 7;
-  const end = start.add({ days });
+  const end = start.add({ days: periodDays[period] });
 
   return {
     ...query,

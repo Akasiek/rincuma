@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { groupTasks } from "~/utils/taskList";
+import { groupTasks, groupTasksByCompletion } from "~/utils/taskList";
 import { resolveTaskFilters } from "~/utils/taskFilters";
 import type { TaskFilters } from "#shared/types/taskFilters";
 import Header from "./list/Header.vue";
 import State from "./list/State.vue";
 import Section from "./list/Section.vue";
 
-const props = withDefaults(defineProps<{ title?: string; filters?: TaskFilters }>(), {
-  title: "All tasks",
-  filters: () => ({}),
-});
+const props = withDefaults(
+  defineProps<{ title?: string; filters?: TaskFilters; groupBy?: "due" | "completion" }>(),
+  {
+    title: "Tasks",
+    filters: () => ({}),
+    groupBy: "due",
+  },
+);
 
 const { listTasks, getTaskListKey, refreshTaskLists } = useTask();
 const { now, timeZone } = useFormattedDateTime(null);
@@ -22,8 +26,12 @@ const { data, status, error, refresh } = await useAsyncData(taskListKey, () =>
 
 const tasks = computed(() => data.value ?? []);
 const hasLoadedTasks = computed(() => data.value !== undefined);
-const collapsedGroups = ref<string[]>(["completed"]);
-const groups = computed(() => groupTasks(tasks.value, now.value, timeZone.value));
+const groupsByCompletion = computed(() => props.groupBy === "completion");
+const collapsedGroups = ref<string[]>(groupsByCompletion.value ? [] : ["completed"]);
+const groups = computed(() => {
+  const group = groupsByCompletion.value ? groupTasksByCompletion : groupTasks;
+  return group(tasks.value, now.value, timeZone.value);
+});
 const activeCount = computed(() => tasks.value.filter((task) => !task.completed_at).length);
 const completedCount = computed(() => tasks.value.length - activeCount.value);
 const refreshing = computed(() => status.value === "pending");

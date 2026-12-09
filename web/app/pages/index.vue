@@ -1,10 +1,10 @@
 <script setup lang="ts">
-defineOptions({ name: "AllTasksPage" });
-useHead({ title: "All tasks" });
+defineOptions({ name: "InboxPage" });
+useHead({ title: "Inbox" });
 </script>
 
 <template>
   <TaskWorkspace>
-    <TaskList />
+    <TaskList title="Inbox" :filters="{ status: 'active', without_project: true }" />
   </TaskWorkspace>
 </template>

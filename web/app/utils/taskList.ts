@@ -1,5 +1,5 @@
 import type { Task } from "#shared/types/task";
-import { formatDate, getDayKey } from "./dateTime";
+import { formatDate, getCalendarDate, getDayKey } from "./dateTime";
 
 const sectionOrder = new Map<string, number>([
   ["overdue", 0],
@@ -31,6 +31,34 @@ export function groupTasks(tasks: Task[], now: Date, timeZone: string): TaskGrou
   return [...groups.values()].sort(compareTaskGroups);
 }
 
+export function groupTasksByCompletion(tasks: Task[], now: Date, timeZone: string): TaskGroup[] {
+  const groups = new Map<string, TaskGroup>();
+  const today = getCalendarDate(now, timeZone);
+  const relativeLabels = new Map([
+    [today.toString(), "Today"],
+    [today.subtract({ days: 1 }).toString(), "Yesterday"],
+  ]);
+
+  for (const task of tasks.filter((value) => value.completed_at)) {
+    const date = new Date(task.completed_at as string);
+    const day = getDayKey(date, timeZone);
+    const group = groups.get(day);
+
+    if (group) {
+      group.tasks.push(task);
+    } else {
+      const label = relativeLabels.get(day) ?? formatGroupDate(date, now, timeZone);
+      groups.set(day, { id: day, label, tasks: [task] });
+    }
+  }
+
+  return [...groups.values()].sort((left, right) => right.id.localeCompare(left.id));
+}
+
+function formatGroupDate(date: Date, now: Date, timeZone: string): string {
+  return formatDate(date, now, timeZone, { weekday: "long", day: "numeric", month: "long" });
+}
+
 function getTaskSection(task: Task, today: string, now: Date, timeZone: string) {
   if (task.completed_at) {
     return { id: "completed", label: "Completed" };
@@ -49,13 +77,7 @@ function getTaskSection(task: Task, today: string, now: Date, timeZone: string) 
     return { id: today, label: "Today" };
   }
 
-  const label = formatDate(date, now, timeZone, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
-
-  return { id: day, label };
+  return { id: day, label: formatGroupDate(date, now, timeZone) };
 }
 
 function compareTaskGroups(left: TaskGroup, right: TaskGroup): number {
