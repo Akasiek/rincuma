@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { ScrollAreaRoot, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport } from "reka-ui";
 
-defineProps<{ label?: string; viewportClass?: string }>();
+const { label } = defineProps<{ label?: string; viewportClass?: string }>();
+const viewport = useTemplateRef<InstanceType<typeof ScrollAreaViewport>>("viewport");
+
+/** Reka always makes the viewport tabbable; an unlabeled area wraps its own focusable content, so drop that extra tab stop. */
+onMounted(() => {
+  if (!label) {
+    viewport.value?.viewportElement?.setAttribute("tabindex", "-1");
+  }
+});
 </script>
 
 <template>
   <ScrollAreaRoot type="auto" class="relative min-h-0 min-w-0 overflow-hidden">
     <ScrollAreaViewport
+      ref="viewport"
       :aria-label="label"
       :role="label ? 'region' : undefined"
       :class="viewportClass"
