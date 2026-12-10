@@ -41,10 +41,12 @@ async function toggleCompletion() {
     isUpdatingCompletion.value = false;
   }
 }
-/** Clicking empty card space opens the editor; controls, links and text selection keep their own behavior. */
+/** Clicking empty card space opens the editor; controls, links, the expanded description and text selection keep their own behavior. */
 function openEditor(event: MouseEvent) {
   const target = event.target as HTMLElement;
-  const clickedControl = !!target.closest("a, button, input, label, select, textarea");
+  const clickedControl = !!target.closest(
+    "a, button, input, label, select, textarea, [data-task-description]",
+  );
   const selectingText = !!window.getSelection()?.toString();
   if (clickedControl || selectingText) {
     return;

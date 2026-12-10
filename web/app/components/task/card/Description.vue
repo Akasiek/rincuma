@@ -84,7 +84,8 @@ watch(
     <div
       v-show="open"
       :id="id"
-      class="mt-2.5 max-w-2xl rounded-lg border border-light-highlight-med px-3.5 py-3 text-sm leading-relaxed wrap-anywhere text-light-text/80 dark:border-dark-highlight-med dark:text-dark-text/80"
+      data-task-description
+      class="mt-2.5 max-w-2xl cursor-auto rounded-lg border border-light-highlight-med px-3.5 py-3 text-sm leading-relaxed wrap-anywhere text-light-text/80 dark:border-dark-highlight-med dark:text-dark-text/80"
     >
       <div
         v-if="checklist"
