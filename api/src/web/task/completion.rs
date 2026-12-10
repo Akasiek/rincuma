@@ -4,7 +4,7 @@ use crate::{
     db::{Project, Task, TaskSeries, TaskTag},
     recurrence::Schedule,
     web::task::{
-        TaskError,
+        TaskError, checklist,
         relations::{validate_owned_tag, validate_recurrence_leaf},
     },
 };
@@ -119,7 +119,10 @@ async fn create_successor(
     let successor = toasty::create!(Task {
         owner_id: task.owner_id,
         name: task.name.clone(),
-        description: task.description.clone(),
+        description: task
+            .description
+            .as_deref()
+            .map(checklist::uncheck_checklist),
         priority: task.priority,
         project_id: task.project_id,
         parent_id: task.parent_id,
