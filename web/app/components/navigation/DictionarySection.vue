@@ -38,20 +38,19 @@ async function toggle(value: boolean) {
 <template>
   <CollapsibleRoot :open="open" @update:open="toggle">
     <CollapsibleTrigger
-      :disabled="preferences.saving[section]"
       :class="{ 'bg-light-highlight-med/50 dark:bg-dark-highlight-med/50': active }"
-      class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2.5 text-left font-serif text-sm hover:bg-light-highlight-med disabled:cursor-wait dark:hover:bg-dark-highlight-med"
+      class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2.5 text-left font-serif text-sm hover:bg-light-highlight-med dark:hover:bg-dark-highlight-med"
     >
       <Icon :name="icon" class="size-4 shrink-0" aria-hidden="true" />
       <span class="flex-1">{{ label }}</span>
       <Icon
         name="carbon:chevron-down"
         :class="{ '-rotate-90': !open }"
-        class="size-4 shrink-0 transition-transform motion-reduce:transition-none"
+        class="size-4 shrink-0 transition-transform duration-150 ease-(--ease-out-strong) motion-reduce:transition-none"
         aria-hidden="true"
       />
     </CollapsibleTrigger>
-    <CollapsibleContent>
+    <CollapsibleContent class="dictionary-content overflow-clip [overflow-clip-margin:0.25rem]">
       <nav v-if="records.length" :aria-label="label" class="mt-1 space-y-1 pl-3 font-serif text-sm">
         <NuxtLink
           v-for="record in records"
@@ -76,3 +75,46 @@ async function toggle(value: boolean) {
     </CollapsibleContent>
   </CollapsibleRoot>
 </template>
+
+<style scoped>
+/* Reka measures the content height; growing from 0 shows where the list comes from. */
+.dictionary-content[data-state="open"] {
+  animation: dictionary-open 200ms var(--ease-out-strong);
+}
+
+.dictionary-content[data-state="closed"] {
+  animation: dictionary-close 150ms var(--ease-out-strong);
+}
+
+@keyframes dictionary-open {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--reka-collapsible-content-height);
+    opacity: 1;
+  }
+}
+
+@keyframes dictionary-close {
+  from {
+    height: var(--reka-collapsible-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dictionary-content[data-state="open"] {
+    animation-name: motion-fade-in;
+  }
+
+  .dictionary-content[data-state="closed"] {
+    animation-name: motion-fade-out;
+  }
+}
+</style>
