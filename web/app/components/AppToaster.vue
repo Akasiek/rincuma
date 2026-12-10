@@ -62,11 +62,11 @@ watch(
 
 <style>
 .app-toast[data-state="open"] {
-  animation: toast-in 200ms ease-out;
+  animation: toast-in 200ms var(--ease-out-strong);
 }
 
 .app-toast[data-state="closed"] {
-  animation: toast-out 150ms ease-in forwards;
+  animation: toast-out 150ms var(--ease-out-strong) forwards;
 }
 
 .app-toast[data-swipe="move"] {
@@ -77,7 +77,7 @@ watch(
 .app-toast[data-swipe="cancel"] {
   animation: none;
   transform: translateX(0);
-  transition: transform 150ms ease-out;
+  transition: transform 150ms var(--ease-out-strong);
 }
 
 @keyframes toast-in {
@@ -103,8 +103,15 @@ watch(
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-toast[data-state] {
-    animation: none;
+  .app-toast[data-state="open"] {
+    animation-name: motion-fade-in;
+  }
+
+  .app-toast[data-state="closed"] {
+    animation-name: motion-fade-out;
+  }
+
+  .app-toast[data-swipe="cancel"] {
     transition: none;
   }
 }

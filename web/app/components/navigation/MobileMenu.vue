@@ -61,19 +61,19 @@ watch(desktop, (value) => {
 
 <style scoped>
 .mobile-menu-overlay[data-state="open"] {
-  animation: mobile-menu-overlay-in 220ms ease-out;
+  animation: mobile-menu-overlay-in 220ms var(--ease-drawer);
 }
 
 .mobile-menu-overlay[data-state="closed"] {
-  animation: mobile-menu-overlay-out 180ms ease-in forwards;
+  animation: mobile-menu-overlay-out 180ms var(--ease-drawer) forwards;
 }
 
 .mobile-menu-content[data-state="open"] {
-  animation: mobile-menu-content-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: mobile-menu-content-in 220ms var(--ease-drawer);
 }
 
 .mobile-menu-content[data-state="closed"] {
-  animation: mobile-menu-content-out 180ms ease-in forwards;
+  animation: mobile-menu-content-out 180ms var(--ease-drawer) forwards;
 }
 
 @keyframes mobile-menu-overlay-in {
@@ -113,9 +113,12 @@ watch(desktop, (value) => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mobile-menu-overlay,
-  .mobile-menu-content {
-    animation: none !important;
+  .mobile-menu-content[data-state="open"] {
+    animation-name: motion-fade-in;
+  }
+
+  .mobile-menu-content[data-state="closed"] {
+    animation-name: motion-fade-out;
   }
 }
 </style>

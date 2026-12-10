@@ -9,10 +9,10 @@ const emit = defineEmits<{ focusField: [fieldId: string] }>();
 
 <template>
   <Transition
-    enter-active-class="transition duration-200 ease-out motion-reduce:transition-none"
+    enter-active-class="transition duration-200 ease-(--ease-out-strong) motion-reduce:transition-none"
     enter-from-class="-translate-y-full opacity-0"
     enter-to-class="translate-y-0 opacity-100"
-    leave-active-class="transition duration-150 ease-in motion-reduce:transition-none"
+    leave-active-class="transition duration-150 ease-(--ease-out-strong) motion-reduce:transition-none"
     leave-from-class="translate-y-0 opacity-100"
     leave-to-class="-translate-y-full opacity-0"
   >

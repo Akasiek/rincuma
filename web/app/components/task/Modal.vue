@@ -90,15 +90,15 @@ function focusName(event: Event) {
 
 <style>
 .task-form-modal[data-state="open"] {
-  animation: task-form-in 220ms ease-out;
+  animation: task-form-in 180ms var(--ease-out-strong);
 }
 .task-form-modal[data-state="closed"] {
-  animation: task-form-out 140ms ease-in forwards;
+  animation: task-form-out 120ms var(--ease-out-strong) forwards;
 }
 @keyframes task-form-in {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.98);
+    transform: translateY(6px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -112,12 +112,16 @@ function focusName(event: Event) {
   }
   to {
     opacity: 0;
-    transform: translateY(12px) scale(0.98);
+    transform: translateY(6px) scale(0.98);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .task-form-modal {
-    animation: none !important;
+  .task-form-modal[data-state="open"] {
+    animation-name: motion-fade-in;
+  }
+
+  .task-form-modal[data-state="closed"] {
+    animation-name: motion-fade-out;
   }
 }
 </style>

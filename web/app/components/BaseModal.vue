@@ -53,10 +53,10 @@ const layerClass = computed(() => (layer === "confirmation" ? "z-60" : "z-50"));
 
 <style scoped>
 .modal-overlay[data-state="open"] {
-  animation: backdrop-in 180ms ease-out;
+  animation: backdrop-in 180ms var(--ease-out-strong);
 }
 .modal-overlay[data-state="closed"] {
-  animation: backdrop-out 140ms ease-in forwards;
+  animation: backdrop-out 120ms var(--ease-out-strong) forwards;
 }
 @keyframes backdrop-in {
   from {
@@ -72,11 +72,6 @@ const layerClass = computed(() => (layer === "confirmation" ? "z-60" : "z-50"));
   }
   to {
     opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .modal-overlay {
-    animation: none !important;
   }
 }
 </style>

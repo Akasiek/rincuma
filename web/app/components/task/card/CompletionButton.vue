@@ -64,7 +64,7 @@ function enablePreview() {
 .completion-square {
   background: color-mix(in srgb, currentColor 6%, transparent);
   transition:
-    transform 150ms ease,
+    transform 160ms var(--ease-out-strong),
     background-color 150ms ease;
 }
 
@@ -74,7 +74,7 @@ function enablePreview() {
 }
 
 .completion-toggle:active:not(:disabled) .completion-square {
-  transform: scale(0.9);
+  transform: scale(0.95);
 }
 
 .completion-mark {

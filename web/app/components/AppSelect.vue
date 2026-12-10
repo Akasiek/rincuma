@@ -210,12 +210,12 @@ function startCreation() {
 }
 
 .app-select-content[data-state="open"] {
-  animation: app-select-in 220ms ease-out;
+  animation: app-select-in 180ms var(--ease-out-strong);
 }
 
 .app-select-content[data-state="closed"] {
   pointer-events: none;
-  animation: app-select-out 140ms ease-in forwards;
+  animation: app-select-out 120ms var(--ease-out-strong) forwards;
 }
 
 @keyframes app-select-in {
@@ -241,8 +241,12 @@ function startCreation() {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-select-content {
-    animation: none !important;
+  .app-select-content[data-state="open"] {
+    animation-name: motion-fade-in;
+  }
+
+  .app-select-content[data-state="closed"] {
+    animation-name: motion-fade-out;
   }
 }
 </style>

@@ -29,11 +29,11 @@ const widthClass = computed(() => (size === "sm" ? "max-w-sm" : "max-w-lg"));
 
 <style>
 .app-modal-content[data-state="open"] {
-  animation: app-modal-in 180ms ease-out;
+  animation: app-modal-in 180ms var(--ease-out-strong);
 }
 
 .app-modal-content[data-state="closed"] {
-  animation: app-modal-out 140ms ease-in forwards;
+  animation: app-modal-out 120ms var(--ease-out-strong) forwards;
 }
 
 @keyframes app-modal-in {
@@ -59,8 +59,12 @@ const widthClass = computed(() => (size === "sm" ? "max-w-sm" : "max-w-lg"));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-modal-content {
-    animation: none !important;
+  .app-modal-content[data-state="open"] {
+    animation-name: motion-fade-in;
+  }
+
+  .app-modal-content[data-state="closed"] {
+    animation-name: motion-fade-out;
   }
 }
 </style>

@@ -5,6 +5,8 @@
 @layer base {
   :root {
     --focus-outline-color: var(--color-light-text);
+    --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   :focus-visible {
@@ -138,5 +140,18 @@
       @apply pointer-events-none float-left h-0 text-light-muted dark:text-dark-muted;
       content: attr(data-placeholder);
     }
+  }
+}
+
+/* Reduced-motion stand-ins for Reka open/close animations: keep the fade, drop the movement. */
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
   }
 }
