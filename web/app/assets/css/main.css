@@ -15,6 +15,24 @@
   :root.dark {
     --focus-outline-color: var(--color-dark-text);
   }
+
+  /* Text fields get a quieter outline; buttons and links keep the strong one. */
+  :is(
+    input:not([type="checkbox"], [type="radio"]),
+    textarea,
+    [contenteditable="true"]
+  ):focus-visible {
+    --focus-outline-color: var(--color-light-subtle);
+  }
+
+  :root.dark
+    :is(
+      input:not([type="checkbox"], [type="radio"]),
+      textarea,
+      [contenteditable="true"]
+    ):focus-visible {
+    --focus-outline-color: var(--color-dark-muted);
+  }
 }
 
 @theme {

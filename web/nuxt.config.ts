@@ -29,7 +29,7 @@ export default defineNuxtConfig({
     families: [
       { name: "Fraunces", weights: ["400 900"] },
       { name: "Sora", weights: ["400 800"] },
-      { name: "Space Mono", weights: [400] },
+      { name: "JetBrains Mono", weights: ["400 700"] },
     ],
   },
   icon: {
