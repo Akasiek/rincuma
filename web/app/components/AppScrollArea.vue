@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { ScrollAreaRoot, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport } from "reka-ui";
 
-defineProps<{ label: string }>();
+defineProps<{ label?: string; viewportClass?: string }>();
 </script>
 
 <template>
   <ScrollAreaRoot type="auto" class="relative min-h-0 min-w-0 overflow-hidden">
     <ScrollAreaViewport
       :aria-label="label"
-      role="region"
+      :role="label ? 'region' : undefined"
+      :class="viewportClass"
       class="size-full overscroll-contain focus-visible:-outline-offset-2"
     >
       <slot />

@@ -80,6 +80,7 @@ const showOccurrenceDateNotice = computed(
 const [projectId] = defineField("project_id", fieldValidation);
 const [tagIds] = defineField("tag_ids", fieldValidation);
 const [priority] = defineField("priority", fieldValidation);
+const [description] = defineField("description", fieldValidation);
 
 const errorMessages = computed<{ fieldId?: string; message: string }[]>(() => {
   const messages: { fieldId?: string; message: string }[] = Object.entries(errorBag.value).flatMap(
@@ -185,23 +186,14 @@ function onSubmit(event: Event) {
         />
       </div>
 
-      <Field
-        v-slot="{ componentField }"
-        v-bind="fieldValidation"
-        name="description"
+      <TaskDescriptionEditor
+        :id="`${formId}-description`"
+        v-model="description"
         label="Description"
-      >
-        <FormTextarea
-          v-bind="componentField"
-          :id="`${formId}-description`"
-          variant="task"
-          aria-label="Description"
-          :invalid="!!errors.description"
-          :aria-describedby="errors.description ? errorSummaryId : undefined"
-          class="max-h-80"
-          placeholder="Something more?"
-        />
-      </Field>
+        placeholder="Something more?"
+        :invalid="!!errors.description"
+        :describedby="errors.description ? errorSummaryId : undefined"
+      />
     </fieldset>
 
     <p

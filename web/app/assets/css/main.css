@@ -72,3 +72,71 @@
   --color-light-highlight-med: hsl(10deg, 9%, 86%);
   --color-light-highlight-high: hsl(315deg, 4%, 80%);
 }
+
+@layer components {
+  .task-description {
+    @apply space-y-2 outline-offset-2;
+
+    ul,
+    ol {
+      @apply space-y-1 pl-6;
+    }
+
+    ul {
+      @apply list-disc;
+    }
+
+    ol {
+      @apply list-decimal;
+    }
+
+    a {
+      @apply text-light-pine underline underline-offset-2 dark:text-dark-pine;
+    }
+
+    code {
+      @apply rounded-sm bg-light-highlight-low px-1 font-mono text-[0.85em] dark:bg-dark-highlight-low;
+    }
+
+    pre {
+      @apply overflow-x-auto rounded-md bg-light-highlight-low p-3 font-mono text-sm dark:bg-dark-highlight-low;
+
+      code {
+        @apply bg-transparent p-0;
+      }
+    }
+
+    blockquote {
+      @apply border-l-2 border-light-highlight-high pl-3 italic dark:border-dark-highlight-high;
+    }
+
+    ul[data-type="taskList"] {
+      @apply list-none pl-0;
+
+      li {
+        @apply flex items-start gap-2;
+      }
+
+      li > label {
+        @apply mt-1 shrink-0;
+      }
+
+      li > div {
+        @apply min-w-0 flex-1;
+      }
+
+      li[data-checked="true"] > div {
+        @apply text-light-muted line-through dark:text-dark-muted;
+      }
+
+      input[type="checkbox"] {
+        @apply size-4 cursor-pointer accent-light-pine dark:accent-dark-pine;
+      }
+    }
+
+    p.is-editor-empty:first-child::before {
+      @apply pointer-events-none float-left h-0 text-light-muted dark:text-dark-muted;
+      content: attr(data-placeholder);
+    }
+  }
+}

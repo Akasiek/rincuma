@@ -70,8 +70,9 @@ async function toggleCompletion() {
         <Description
           v-if="task.description"
           :id="descriptionId"
-          :description="task.description"
+          :task="task"
           :open="descriptionOpen"
+          @updated="emit('updated', $event)"
         />
         <p
           v-if="completionError"

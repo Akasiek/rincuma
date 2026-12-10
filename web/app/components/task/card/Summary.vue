@@ -3,9 +3,10 @@ import type { Task } from "#shared/types/task";
 import TaskCardDueDate from "./DueDate.vue";
 import { recurrenceSummary } from "~/utils/taskRecurrencePattern";
 
-defineProps<{ task: Task; descriptionId: string }>();
+const { task } = defineProps<{ task: Task; descriptionId: string }>();
 const route = useRoute();
 const descriptionOpen = defineModel<boolean>("descriptionOpen", { default: false });
+const checklist = computed(() => checklistProgress(task.description));
 </script>
 
 <template>
@@ -55,6 +56,14 @@ const descriptionOpen = defineModel<boolean>("descriptionOpen", { default: false
       >
         <Icon name="carbon:text-align-left" class="size-3" aria-hidden="true" />
         {{ descriptionOpen ? "Hide details" : "Details" }}
+        <template v-if="checklist">
+          <span class="tabular-nums" aria-hidden="true">
+            {{ checklist.done }}/{{ checklist.total }}
+          </span>
+          <span class="sr-only">
+            , {{ checklist.done }} of {{ checklist.total }} checklist items done
+          </span>
+        </template>
       </button>
     </div>
   </div>
