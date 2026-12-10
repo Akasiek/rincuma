@@ -26,6 +26,7 @@ const checklist = computed(() => checklistProgress(task.description));
         }"
         class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
         :aria-label="`Edit task: ${task.name}`"
+        data-task-edit-link
       >
         {{ task.name }}
       </NuxtLink>

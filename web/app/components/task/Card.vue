@@ -41,11 +41,24 @@ async function toggleCompletion() {
     isUpdatingCompletion.value = false;
   }
 }
+/** Clicking empty card space opens the editor; controls, links and text selection keep their own behavior. */
+function openEditor(event: MouseEvent) {
+  const target = event.target as HTMLElement;
+  const clickedControl = !!target.closest("a, button, input, label, select, textarea");
+  const selectingText = !!window.getSelection()?.toString();
+  if (clickedControl || selectingText) {
+    return;
+  }
+
+  const card = event.currentTarget as HTMLElement;
+  card.querySelector<HTMLAnchorElement>("[data-task-edit-link]")?.click();
+}
 </script>
 
 <template>
   <article
-    class="group relative rounded-md px-2 py-2.5 transition-colors focus-within:bg-light-highlight-low/70 hover:bg-light-highlight-low/70 dark:focus-within:bg-dark-highlight-low dark:hover:bg-dark-highlight-low"
+    class="group relative cursor-pointer rounded-md px-2 py-2.5 transition-colors focus-within:bg-light-highlight-low/70 hover:bg-light-highlight-low/70 dark:focus-within:bg-dark-highlight-low dark:hover:bg-dark-highlight-low"
+    @click="openEditor"
   >
     <div
       class="pointer-events-none absolute right-2 bottom-0 left-10 border-b border-light-highlight-med/60 dark:border-dark-highlight-med/60"
