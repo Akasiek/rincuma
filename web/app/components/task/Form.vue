@@ -136,7 +136,7 @@ function onSubmit(event: Event) {
       </Field>
 
       <div
-        class="mt-1 mb-3 flex w-full min-w-0 items-center gap-1 border-y-2 border-light-highlight-med py-2 dark:border-dark-highlight-med"
+        class="mt-3 mb-2 flex w-full min-w-0 items-center gap-1 rounded-lg border border-light-highlight-med px-1.5 py-1 dark:border-dark-highlight-med"
       >
         <div class="min-w-0 flex-1">
           <TimeDatePicker
