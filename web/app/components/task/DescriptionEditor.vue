@@ -42,7 +42,7 @@ function editorAttributes(): Record<string, string> {
     "aria-invalid": String(invalid),
     ...describedbyAttribute,
     class:
-      "task-description min-h-26 rounded-md px-4 py-2 font-serif text-lg focus-visible:-outline-offset-2 aria-invalid:ring-2 aria-invalid:ring-inset aria-invalid:ring-light-love dark:aria-invalid:ring-dark-love",
+      "task-description min-h-26 rounded-md px-4 py-2 font-serif text-base focus-visible:-outline-offset-2 aria-invalid:ring-2 aria-invalid:ring-inset aria-invalid:ring-light-love dark:aria-invalid:ring-dark-love",
   };
 }
 
