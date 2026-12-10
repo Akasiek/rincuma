@@ -43,7 +43,7 @@ const sizeClasses = {
       { 'w-full': fullWidth },
       loading ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed',
     ]"
-    class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border-2 px-4 py-1.5 font-serif transition-colors disabled:opacity-50"
+    class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border-2 px-4 py-1.5 font-serif transition-[color,background-color,border-color,scale] duration-160 ease-(--ease-out-strong) enabled:active:scale-97 disabled:opacity-50 motion-reduce:active:scale-100"
   >
     <slot />
   </button>

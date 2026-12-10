@@ -65,7 +65,7 @@ function focusName(event: Event) {
     <button
       type="button"
       :aria-label="`Close ${title.toLowerCase()}`"
-      class="absolute -top-4 -right-4 z-20 flex size-10 -rotate-2 cursor-pointer items-center justify-center rounded-md border-2 border-transparent bg-light-love shadow-[0_0_1em_#00000044] brightness-90 transition hover:scale-105 hover:rotate-0 hover:brightness-100 focus-visible:scale-105 focus-visible:rotate-0 focus-visible:brightness-100 dark:bg-dark-love"
+      class="absolute -top-4 -right-4 z-20 flex size-10 -rotate-2 cursor-pointer items-center justify-center rounded-md border-2 border-transparent bg-light-love shadow-[0_0_1em_#00000044] brightness-90 transition duration-160 ease-(--ease-out-strong) hover:scale-105 hover:rotate-0 hover:brightness-100 focus-visible:scale-105 focus-visible:rotate-0 focus-visible:brightness-100 enabled:active:scale-97 motion-reduce:active:scale-100 dark:bg-dark-love"
       @click="() => (open = false)"
     >
       <Icon name="carbon:close" class="size-8 text-light-base dark:text-dark-base" />
@@ -81,7 +81,7 @@ function focusName(event: Event) {
       :disabled="isSubmitting || saveDisabled"
       :aria-busy="isSubmitting"
       aria-label="Save task"
-      class="absolute -right-6 -bottom-4 z-20 flex size-12 rotate-1 cursor-pointer items-center justify-center rounded-md border-2 border-transparent bg-light-base shadow-[0_0_1em_#00000044] brightness-90 transition hover:scale-105 hover:rotate-0 hover:brightness-100 focus-visible:scale-105 focus-visible:rotate-0 focus-visible:brightness-100 disabled:cursor-wait disabled:opacity-60 dark:bg-dark-pine"
+      class="absolute -right-6 -bottom-4 z-20 flex size-12 rotate-1 cursor-pointer items-center justify-center rounded-md border-2 border-transparent bg-light-base shadow-[0_0_1em_#00000044] brightness-90 transition duration-160 ease-(--ease-out-strong) hover:scale-105 hover:rotate-0 hover:brightness-100 focus-visible:scale-105 focus-visible:rotate-0 focus-visible:brightness-100 enabled:active:scale-97 disabled:cursor-wait disabled:opacity-60 motion-reduce:active:scale-100 dark:bg-dark-pine"
     >
       <Icon name="carbon:save" class="size-8 text-light-text dark:text-dark-text" />
     </button>

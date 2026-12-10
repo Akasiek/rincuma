@@ -43,7 +43,7 @@ onKeyStroke(
         type="button"
         aria-label="Create task"
         aria-keyshortcuts="C"
-        class="fixed right-6 bottom-6 z-30 flex cursor-pointer items-center gap-2 rounded-md border-2 border-transparent bg-light-pine px-4 py-3 text-light-base shadow-lg transition hover:brightness-110 dark:bg-dark-pine dark:text-dark-text"
+        class="fixed right-6 bottom-6 z-30 flex cursor-pointer items-center gap-2 rounded-md border-2 border-transparent bg-light-pine px-4 py-3 text-light-base shadow-lg transition duration-160 ease-(--ease-out-strong) hover:brightness-110 active:scale-97 motion-reduce:active:scale-100 dark:bg-dark-pine dark:text-dark-text"
       >
         <Icon name="carbon:add" class="size-6" />
         <span>Add task</span>

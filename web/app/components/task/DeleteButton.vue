@@ -43,7 +43,7 @@ function onEscape(event: KeyboardEvent) {
         :disabled="disabled || deleting"
         aria-label="Delete task"
         title="Delete task"
-        class="flex size-10 rotate-2 cursor-pointer items-center justify-center rounded-md border-2 border-transparent bg-light-base text-light-love shadow-[0_0_1em_#00000044] transition hover:scale-105 hover:rotate-0 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-dark-base dark:text-dark-love"
+        class="flex size-10 rotate-2 cursor-pointer items-center justify-center rounded-md border-2 border-transparent bg-light-base text-light-love shadow-[0_0_1em_#00000044] transition duration-160 ease-(--ease-out-strong) hover:scale-105 hover:rotate-0 enabled:active:scale-97 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:active:scale-100 dark:bg-dark-base dark:text-dark-love"
       >
         <Icon name="carbon:trash-can" class="size-5" aria-hidden="true" />
       </button>
