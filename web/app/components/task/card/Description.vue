@@ -8,6 +8,9 @@ const emit = defineEmits<{ updated: [task: Task] }>();
 const { updateTask } = useTask();
 const toast = useToastManager();
 const saving = ref(false);
+/** Markdown on screen; runs ahead of `task.description` while a checklist toggle saves. */
+const shownDescription = ref(task.description);
+const checklist = computed(() => checklistProgress(shownDescription.value));
 
 const editor = useEditor({
   content: task.description ?? "",
@@ -21,6 +24,7 @@ const editor = useEditor({
 });
 
 function showDescription(description: string | null) {
+  shownDescription.value = description;
   editor.value?.commands.setContent(description ?? "", {
     contentType: "markdown",
     emitUpdate: false,
@@ -48,6 +52,7 @@ function toggleChecklistItem(event: Event) {
 
 /** Saves a toggled checklist item; recurrence is omitted so the schedule stays untouched. */
 async function saveChecklist(description: string) {
+  shownDescription.value = description;
   saving.value = true;
   try {
     const body = { ...taskFormValues(task), description, recurrence: undefined };
@@ -71,11 +76,27 @@ watch(
 </script>
 
 <template>
-  <EditorContent
-    v-show="open"
-    :id="id"
-    :editor="editor"
-    @change="toggleChecklistItem"
-    class="mt-3 border-l-2 border-light-highlight-med py-1 pl-3 text-sm leading-relaxed wrap-anywhere text-light-subtle dark:border-dark-highlight-med dark:text-dark-subtle"
-  />
+  <!-- Opening fades in briefly since Details is toggled often; closing snaps so the list closes up at once. -->
+  <Transition
+    enter-active-class="transition-opacity duration-120 ease-(--ease-out-strong)"
+    enter-from-class="opacity-0"
+  >
+    <div
+      v-show="open"
+      :id="id"
+      class="mt-2.5 max-w-2xl rounded-lg border border-light-highlight-med px-3.5 py-3 text-sm leading-relaxed wrap-anywhere text-light-text/80 dark:border-dark-highlight-med dark:text-dark-text/80"
+    >
+      <div
+        v-if="checklist"
+        class="mb-3 h-1 overflow-hidden rounded-full bg-light-highlight-med dark:bg-dark-highlight-med"
+        aria-hidden="true"
+      >
+        <div
+          class="h-full origin-left bg-light-pine transition-transform duration-200 ease-(--ease-out-strong) motion-reduce:transition-none dark:bg-dark-foam"
+          :style="{ transform: `scaleX(${checklist.done / checklist.total})` }"
+        />
+      </div>
+      <EditorContent :editor="editor" @change="toggleChecklistItem" />
+    </div>
+  </Transition>
 </template>

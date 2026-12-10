@@ -79,6 +79,11 @@
   .task-description {
     @apply space-y-2 outline-offset-2;
 
+    /* Blank lines typed in the editor would leave gaps in the compact card view. */
+    &[contenteditable="false"] p:has(> br.ProseMirror-trailingBreak:only-child) {
+      display: none;
+    }
+
     ul,
     ol {
       @apply space-y-1 pl-6;
@@ -119,8 +124,9 @@
         @apply flex items-start gap-2;
       }
 
+      /* Centers the 1rem checkbox on the first line at any font size. */
       li > label {
-        @apply mt-1 shrink-0;
+        @apply mt-[calc((1lh-1rem)/2)] flex shrink-0;
       }
 
       li > div {
@@ -132,7 +138,19 @@
       }
 
       input[type="checkbox"] {
-        @apply size-4 cursor-pointer accent-light-pine dark:accent-dark-pine;
+        @apply grid size-4 cursor-pointer appearance-none place-content-center rounded-[0.3rem] border-2 border-light-muted transition-[background-color,border-color,scale] duration-150 ease-(--ease-out-strong) active:scale-95 motion-reduce:active:scale-100 dark:border-dark-muted;
+      }
+
+      input[type="checkbox"]::after {
+        @apply h-1.5 w-2.5 -translate-y-px -rotate-45 border-b-2 border-l-2 border-light-base opacity-0 transition-opacity duration-150 content-[""] dark:border-dark-base;
+      }
+
+      input[type="checkbox"]:checked {
+        @apply border-light-pine bg-light-pine dark:border-dark-pine dark:bg-dark-pine;
+      }
+
+      input[type="checkbox"]:checked::after {
+        @apply opacity-100;
       }
     }
 
