@@ -1,7 +1,7 @@
 [package]
 name = "rincuma-api"
 authors = ["Kamil Pomykała <kamil@kamilpomykala.dev>"]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 default-run = "rincuma-api"
 
