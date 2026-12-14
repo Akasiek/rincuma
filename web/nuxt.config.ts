@@ -7,7 +7,19 @@ export default defineNuxtConfig({
   css: ["~/assets/css/main.css"],
   app: {
     head: {
-      link: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
+      // Cover lets standalone apps reach screen edges; components pad with env(safe-area-inset-*).
+      viewport: "width=device-width, initial-scale=1, viewport-fit=cover",
+      link: [
+        { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+        { rel: "manifest", href: "/manifest.webmanifest" },
+        { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+      ],
+      // shortcut: follows the system scheme, not the in-app theme toggle; set it from useDark if that matters.
+      meta: [
+        { name: "theme-color", content: "#fffaf3", media: "(prefers-color-scheme: light)" },
+        { name: "theme-color", content: "#2a273f", media: "(prefers-color-scheme: dark)" },
+        { name: "apple-mobile-web-app-title", content: "Rincuma" },
+      ],
       // Applies the theme saved by VueUse `useDark` before first paint to avoid a flash.
       script: [
         {

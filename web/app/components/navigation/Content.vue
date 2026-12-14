@@ -39,7 +39,7 @@ const personalItems = [{ to: "/settings", icon: "carbon:settings", label: "Setti
     </AppScrollArea>
 
     <div
-      class="shrink-0 border-t border-light-highlight-med px-3 py-4 dark:border-dark-highlight-med"
+      class="shrink-0 border-t border-light-highlight-med px-3 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] dark:border-dark-highlight-med"
     >
       <NavigationSection
         label="Personal navigation"

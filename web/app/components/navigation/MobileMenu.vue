@@ -38,7 +38,7 @@ watch(desktop, (value) => {
       <DialogOverlay class="mobile-menu-overlay fixed inset-0 z-50 bg-black/40" />
       <DialogContent
         :aria-describedby="undefined"
-        class="mobile-menu-content fixed inset-y-0 left-0 z-50 h-dvh w-[min(20rem,calc(100%-3rem))] overflow-hidden bg-light-surface font-serif text-light-text dark:bg-dark-surface dark:text-dark-text"
+        class="mobile-menu-content fixed inset-y-0 left-0 z-50 h-dvh w-[min(20rem,calc(100%-3rem))] overflow-hidden bg-light-surface pl-[env(safe-area-inset-left)] font-serif text-light-text dark:bg-dark-surface dark:text-dark-text"
       >
         <DialogTitle class="sr-only">Navigation</DialogTitle>
         <NavigationContent @navigate="open = false">
