@@ -12,6 +12,8 @@ pub fn configure() -> ApplicationBuilder {
         .with_envs([
             ("APP_ENV", "testing"),
             ("APP_DEBUG", "true"),
+            ("ADMIN_EMAIL", ""),
+            ("ADMIN_PASSWORD", ""),
             ("BCRYPT_ROUNDS", "4"),
             ("BROADCAST_CONNECTION", "discard"),
             ("CACHE_STORE", "memory"),
@@ -20,6 +22,7 @@ pub fn configure() -> ApplicationBuilder {
             ("MAIL_MAILER", "log"),
             ("OTEL_SDK_DISABLED", "true"),
             ("QUEUE_CONNECTION", "sync"),
+            ("REGISTRATION_ENABLED", "false"),
             ("SEARCH_ENGINE", "database"),
             ("SESSION_DRIVER", "memory"),
             ("SMS_SENDER", "log"),

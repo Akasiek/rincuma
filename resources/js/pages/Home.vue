@@ -12,7 +12,7 @@ const page = usePage();
     <div class="flex justify-center gap-4">
       <Link v-if="page.props.auth.user" href="/projects" class="border px-4 py-2">Go to projects</Link>
       <template v-else>
-        <Link href="/register" class="border px-4 py-2">Sign up</Link>
+        <Link v-if="page.props.registration_enabled" href="/register" class="border px-4 py-2">Sign up</Link>
         <Link href="/login" class="px-4 py-2">Log in</Link>
       </template>
     </div>

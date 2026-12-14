@@ -33,16 +33,17 @@ COPY --chown=rincuma storage ./storage
 COPY --chmod=755 docker/entrypoint.sh ./entrypoint.sh
 USER rincuma
 
-# Sessions and cache live in Postgres. Queued jobs run inline, so no worker is needed.
+# Sessions and cache live in Postgres, and logins last 30 days. Queued jobs run inline, so no worker is needed.
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
     SERVER_HOST=0.0.0.0 \
     SERVER_PORT=8000 \
     SESSION_DRIVER=database \
+    SESSION_LIFETIME=43200 \
     CACHE_STORE=database \
     QUEUE_CONNECTION=sync
 EXPOSE 8000
 
-# Creates APP_KEY when missing and runs pending migrations before the server starts.
+# Creates APP_KEY when missing, runs pending migrations and creates the first admin before the server starts.
 ENTRYPOINT ["./entrypoint.sh"]

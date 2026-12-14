@@ -15,7 +15,6 @@ import PageHeading from '@/components/PageHeading.vue';
     class="grid gap-4"
     #default="{ errors, processing }"
   >
-    <FormField name="name" label="Name" autocomplete="name" :error="errors.name" />
     <FormField name="email" label="Email" type="email" autocomplete="email" :error="errors.email" />
     <FormField name="password" label="Password" type="password" autocomplete="new-password" :error="errors.password" />
     <FormField

@@ -1,37 +1,55 @@
 use laravel::auth::Auth;
+use laravel::config::Section;
+use laravel::db;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page};
 use laravel::model::create;
 use laravel::prelude::*;
 
-use crate::http::handlers::projects;
+use crate::config::accounts::Accounts;
+use crate::http::handlers::welcome;
+use crate::http::login_email;
 use crate::models::User;
 
 #[laravel::input]
 #[validate(anyone)]
 pub struct Register {
-    #[validate(required, max_length(255))]
-    name: String,
     #[transform(lowercase)]
-    #[validate(required, email, max_length(255), unique(User::email))]
+    #[validate(required, email, max_length(254), unique(User::email))]
     email: String,
     #[validate(required, password, confirmed)]
     password: Password,
 }
 
-pub async fn create() -> Page {
-    inertia::render("auth/Register", ())
+pub async fn create(accounts: Section<Accounts>) -> laravel::Result<Page> {
+    laravel::abort_unless(accounts.registration_enabled, 404)?;
+
+    Ok(inertia::render("auth/Register", ()))
 }
 
-pub async fn store(auth: Auth<User>, Valid(form): Valid<Register>) -> laravel::Result<Redirect> {
-    let user = create!(User {
-        name: &form.name,
-        email: &form.email,
-        password: &form.password,
+pub async fn store(
+    accounts: Section<Accounts>,
+    auth: Auth<User>,
+    session: Session,
+    Valid(form): Valid<Register>,
+) -> laravel::Result<Redirect> {
+    laravel::abort_unless(accounts.registration_enabled, 404)?;
+
+    let user = db::transaction(async |_| {
+        User::lock_table().await?;
+        let is_first = !User::query().exists().await?;
+
+        create!(User {
+            email: &form.email,
+            password: &form.password,
+            is_admin: is_first,
+        })
+        .await
     })
     .await?;
 
     auth.login(&user).await?;
+    login_email::remember(&session, &user);
 
-    Ok(redirect!(projects::index))
+    Ok(redirect!(welcome::show))
 }

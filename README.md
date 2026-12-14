@@ -4,7 +4,7 @@ A prototype of Rincuma on [Laravel for Rust](https://laravel.com/rust/docs), Ine
 
 ## Development
 
-Start Postgres (port 5433), run the migrations and start the server, queue worker and Vite:
+Copy `.env.example` to `.env`, which opens registration for local use. Start Postgres (port 5433), run the migrations and start the server, queue worker and Vite:
 
 ```bash
 docker compose -f compose-dev.yaml up -d pgsql
@@ -28,12 +28,17 @@ Tests need the same Postgres: `cargo test`.
 
     ```ini
     DB_PASSWORD=a-long-random-password
+    ADMIN_EMAIL=you@example.com
+    ADMIN_PASSWORD=a-long-random-password
+    # REGISTRATION_ENABLED=true
     # APP_URL=https://rincuma.example.com
     # TRUSTED_HOSTS=rincuma.lan,192.168.1.10
     # APP_PORT=8000
     ```
 
     `APP_URL` defaults to `http://localhost:8000`. The app answers only requests for that host (and its subdomains), and others get a `400`, so behind a reverse proxy set it to the public address. To also reach it by another name, like a LAN address, list the extra hosts in `TRUSTED_HOSTS`, separated by commas. `APP_URL`'s host stays allowed.
+
+    On start, while there are no users yet, the app creates an admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Once any user exists, it skips them, so you may remove them afterwards. Registration at `/register` is closed unless `REGISTRATION_ENABLED=true`; the first registered account also becomes an admin.
 
 2. Start it:
 
@@ -47,7 +52,7 @@ The database connection comes from `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USER
 
 The app listens on `APP_PORT` (8000 by default) over plain HTTP. Put a reverse proxy with HTTPS in front of it, such as Caddy or nginx. The app trusts `X-Forwarded-*` headers only from private networks (`src/app.rs`), so a proxy on the same host or Docker network works without changes.
 
-Sessions and cache are stored in Postgres, and queued jobs run inline. The `Dockerfile` sets these defaults.
+Sessions and cache are stored in Postgres, logins last 30 days, and queued jobs run inline. The `Dockerfile` sets these defaults.
 
 ### Moving sessions and cache to Redis
 

@@ -1,0 +1,74 @@
+import type { FormComponentRef, PendingVisit } from '@inertiajs/core';
+import { router } from '@inertiajs/vue3';
+import { nextTick, onBeforeUnmount, ref, type Ref } from 'vue';
+
+/** Holds back navigation away from the page while any form is dirty or saving. */
+export function useUnsavedChangesGuard(forms: Ref<FormComponentRef | null>[], savePath: string) {
+  const confirming = ref(false);
+  let blockedVisit: PendingVisit | null = null;
+  let leaving = false;
+
+  const isDirty = () => forms.some((form) => form.value?.isDirty);
+  const isSaving = () => forms.some((form) => form.value?.processing);
+  const isOwnSave = (visit: PendingVisit) => visit.method !== 'get' && visit.url.pathname.startsWith(savePath);
+
+  const stopGuard = router.on('before', (event) => {
+    const visit = event.detail.visit;
+    const mustHold = !leaving && !isOwnSave(visit) && (isSaving() || isDirty());
+
+    if (!mustHold) {
+      return;
+    }
+
+    blockedVisit = visit;
+    confirming.value = !isSaving();
+    event.preventDefault();
+  });
+
+  onBeforeUnmount(stopGuard);
+
+  /** Call when a save finishes, so a visit that waited for it can continue. */
+  async function resume() {
+    await nextTick();
+
+    if (!blockedVisit || isSaving()) {
+      return;
+    }
+
+    if (isDirty()) {
+      confirming.value = true;
+      return;
+    }
+
+    leave();
+  }
+
+  function stay() {
+    blockedVisit = null;
+    confirming.value = false;
+  }
+
+  function leave() {
+    const visit = blockedVisit;
+    stay();
+
+    if (!visit) {
+      return;
+    }
+
+    leaving = true;
+    router.visit(visit.url, {
+      method: visit.method,
+      data: visit.data,
+      replace: visit.replace,
+      preserveScroll: visit.preserveScroll,
+      preserveState: visit.preserveState,
+      headers: visit.headers,
+      onFinish: () => {
+        leaving = false;
+      },
+    });
+  }
+
+  return { confirming, resume, stay, leave };
+}

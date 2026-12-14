@@ -1,42 +1,47 @@
-# Production. Set DB_PASSWORD (and APP_URL behind a reverse proxy) in .env, then: docker compose up -d
+# Production. Set DB_PASSWORD, ADMIN_EMAIL and ADMIN_PASSWORD (and APP_URL behind a reverse proxy) in .env, then: docker compose up -d
 # APP_KEY is generated on first start and kept in the storage volume.
 # For development, use compose-dev.yaml.
 services:
-    app:
-        image: ghcr.io/akasiek/rincuma:latest
-        restart: unless-stopped
-        ports:
-            - '${APP_PORT:-8000}:8000'
-        environment:
-            # The app answers only requests for this host; any other host gets a 400.
-            # Behind a reverse proxy, set APP_URL in .env to the address, like https://rincuma.example.com.
-            APP_URL: '${APP_URL:-http://localhost:8000}'
-            # More hosts to answer, comma-separated, like a LAN address: rincuma.lan,192.168.1.10
-            # TRUSTED_HOSTS: '${TRUSTED_HOSTS:-}'
-            DB_HOST: pgsql
-            DB_DATABASE: rincuma
-            DB_USERNAME: rincuma
-            DB_PASSWORD: '${DB_PASSWORD:?Set DB_PASSWORD}'
-        volumes:
-            - storage:/app/storage
-        depends_on:
-            pgsql:
-                condition: service_healthy
+  app:
+    image: ghcr.io/akasiek/rincuma:latest
+    restart: unless-stopped
+    ports:
+      - '${APP_PORT:-8000}:8000'
+    environment:
+      # The app answers only requests for this host; any other host gets a 400.
+      # Behind a reverse proxy, set APP_URL in .env to the address, like https://rincuma.example.com.
+      APP_URL: '${APP_URL:-http://localhost:8000}'
+      # More hosts to answer, comma-separated, like a LAN address: rincuma.lan,192.168.1.10
+      # TRUSTED_HOSTS: '${TRUSTED_HOSTS:-}'
+      # Let anyone create an account at /register. The first account becomes an admin.
+      REGISTRATION_ENABLED: '${REGISTRATION_ENABLED:-false}'
+      # The first admin, created on start while there are no users.
+      ADMIN_EMAIL: '${ADMIN_EMAIL:-}'
+      ADMIN_PASSWORD: '${ADMIN_PASSWORD:-}'
+      DB_HOST: pgsql
+      DB_DATABASE: rincuma
+      DB_USERNAME: rincuma
+      DB_PASSWORD: '${DB_PASSWORD:?Set DB_PASSWORD}'
+    volumes:
+      - storage:/app/storage
+    depends_on:
+      pgsql:
+        condition: service_healthy
 
-    pgsql:
-        image: 'postgres:19-alpine'
-        restart: unless-stopped
-        environment:
-            POSTGRES_DB: rincuma
-            POSTGRES_USER: rincuma
-            POSTGRES_PASSWORD: '${DB_PASSWORD:?Set DB_PASSWORD}'
-        volumes:
-            - pgsql:/var/lib/postgresql
-        healthcheck:
-            test: ['CMD', 'pg_isready', '-q', '-d', 'rincuma', '-U', 'rincuma']
-            retries: 3
-            timeout: 5s
+  pgsql:
+    image: 'postgres:19-alpine'
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rincuma
+      POSTGRES_USER: rincuma
+      POSTGRES_PASSWORD: '${DB_PASSWORD:?Set DB_PASSWORD}'
+    volumes:
+      - pgsql:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-q', '-d', 'rincuma', '-U', 'rincuma']
+      retries: 3
+      timeout: 5s
 
 volumes:
-    storage:
-    pgsql:
+  storage:
+  pgsql:

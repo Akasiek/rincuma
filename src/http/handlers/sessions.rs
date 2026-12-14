@@ -3,9 +3,10 @@ use laravel::hash::Password;
 use laravel::inertia::{self, Inertia, Page};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
-use laravel::validation::ValidRequest;
+use laravel::validation::{ValidRequest, invalid};
 
-use crate::http::handlers::projects;
+use crate::http::handlers::welcome;
+use crate::http::login_email;
 use crate::models::User;
 
 #[laravel::input]
@@ -16,8 +17,6 @@ pub struct Login {
     email: String,
     #[validate(required)]
     password: Password,
-    #[serde(default)]
-    remember: bool,
 }
 
 #[laravel::auth::page(login)]
@@ -25,24 +24,27 @@ pub async fn create() -> Page {
     inertia::render("auth/Login", ())
 }
 
-pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {
+pub async fn store(auth: Auth<User>, session: Session, login: ValidRequest<Login>) -> laravel::Result<Redirect> {
     let limit = Limit::per_minute(5);
     let key = format!("login:{}|{}", login.email, login.request().ip());
 
     rate_limit::check(&key, limit).await??;
 
-    if let Err(error) = auth
-        .attempt(&login.email, &login.password)
-        .remember(login.remember)
-        .await
-    {
+    let active_user = auth
+        .validate(&login.email, &login.password)
+        .await?
+        .filter(|user| user.is_active);
+
+    let Some(user) = active_user else {
         rate_limit::hit(&key, limit).await?;
-        return Err(error);
-    }
+        invalid!(email => "These credentials do not match our records.");
+    };
 
     rate_limit::clear(&key).await?;
+    auth.login(&user).await?;
+    login_email::remember(&session, &user);
 
-    Ok(Redirect::intended(projects::index, ()))
+    Ok(Redirect::intended(welcome::show, ()))
 }
 
 pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {

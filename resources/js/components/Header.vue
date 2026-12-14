@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
+import ProfileMenu from '@/components/ProfileMenu.vue';
 
 const page = usePage();
 </script>
@@ -12,12 +13,11 @@ const page = usePage();
       <div class="ml-auto flex items-center gap-4 text-sm">
         <template v-if="page.props.auth.user">
           <Link href="/projects">Projects</Link>
-          <span>{{ page.props.auth.user.name }}</span>
-          <Link href="/logout" method="post" as="button">Log out</Link>
+          <ProfileMenu :email="page.props.auth.user.email" />
         </template>
         <template v-else>
           <Link href="/login">Log in</Link>
-          <Link href="/register">Sign up</Link>
+          <Link v-if="page.props.registration_enabled" href="/register">Sign up</Link>
         </template>
       </div>
     </nav>

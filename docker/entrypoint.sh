@@ -12,4 +12,5 @@ if [ -z "$APP_KEY" ]; then
 fi
 
 ./rincuma-laravel migrate --force
+./rincuma-laravel admin:create
 exec ./rincuma-laravel "$@"

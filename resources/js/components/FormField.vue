@@ -5,6 +5,7 @@ const props = defineProps<{
   error?: string;
   type?: string;
   autocomplete?: string;
+  defaultValue?: string;
 }>();
 
 const id = `field-${props.name}`;
@@ -18,6 +19,7 @@ const id = `field-${props.name}`;
       :name="name"
       :type="type ?? 'text'"
       :autocomplete="autocomplete"
+      :value="defaultValue"
       :aria-invalid="error ? true : undefined"
       :aria-describedby="error ? `${id}-error` : undefined"
       class="border px-2 py-1"
