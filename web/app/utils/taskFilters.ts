@@ -25,5 +25,6 @@ export function resolveTaskFilters(
     ...query,
     due_from: start.toDate(timeZone).toISOString(),
     due_before: end.toDate(timeZone).toISOString(),
+    time_zone: timeZone,
   };
 }

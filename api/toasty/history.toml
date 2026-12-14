@@ -64,3 +64,8 @@ snapshot_name = "0011_snapshot.toml"
 id = 4232467724114244872
 name = "0012_unique_dictionary_names.sql"
 snapshot_name = "0012_snapshot.toml"
+
+[[migrations]]
+id = 7838362170101667031
+name = "0013_date_only_due.sql"
+snapshot_name = "0013_snapshot.toml"

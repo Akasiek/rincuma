@@ -32,10 +32,17 @@ const checklist = computed(() => checklistProgress(task.description));
       </NuxtLink>
     </h3>
     <div
-      v-if="task.due_at || task.description || task.recurrence || task.parent_id !== null"
+      v-if="
+        task.due_at || task.due_on || task.description || task.recurrence || task.parent_id !== null
+      "
       class="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.7em] leading-4 text-light-subtle dark:text-dark-subtle"
     >
-      <TaskCardDueDate v-if="task.due_at" :due-at="task.due_at" :completed="!!task.completed_at" />
+      <TaskCardDueDate
+        v-if="task.due_at || task.due_on"
+        :due-at="task.due_at"
+        :due-on="task.due_on"
+        :completed="!!task.completed_at"
+      />
 
       <span v-if="task.recurrence" class="inline-flex items-center gap-1 font-sans">
         <Icon name="carbon:renew" class="size-3" aria-hidden="true" />

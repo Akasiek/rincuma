@@ -1,4 +1,4 @@
-import { fromDate, toCalendarDate } from "@internationalized/date";
+import { fromDate, parseDate, toCalendarDate } from "@internationalized/date";
 
 type DateLabelOptions = Pick<Intl.DateTimeFormatOptions, "weekday" | "day" | "month">;
 
@@ -53,4 +53,9 @@ export function formatDateTime(value: string, now: Date, timeZone: string): stri
   }).format(date);
 
   return `${formattedDate}, ${formattedTime}`;
+}
+
+/** Formats a date-only Due date (YYYY-MM-DD) like the date part of `formatDateTime`. */
+export function formatDateOnly(value: string, now: Date, timeZone: string): string {
+  return formatRelativeDate(parseDate(value).toDate(timeZone), now, timeZone);
 }

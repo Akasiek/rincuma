@@ -213,7 +213,7 @@ async fn rejects_name_of_another_project() -> Result<(), Box<dyn std::error::Err
     project(&mut db, user.id).await?;
     let other = project(&mut db, user.id).await?;
     let owner = User::get_by_id(&mut db, &user.id).await?;
-    update(
+    let _ = update(
         State(state.clone()),
         CurrentUser(user),
         Path(other.id),

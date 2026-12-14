@@ -1,6 +1,7 @@
 mod checklist;
 mod completion;
 mod deletion;
+mod due;
 mod handlers;
 mod history;
 mod locking;

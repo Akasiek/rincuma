@@ -87,7 +87,7 @@ async fn rejects_duplicate_project_name_ignoring_case() -> Result<(), Box<dyn st
         description: None,
         color: None,
     };
-    create(
+    let _ = create(
         State(state.clone()),
         CurrentUser(user),
         Json(request("Home")),

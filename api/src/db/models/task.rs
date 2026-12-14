@@ -30,6 +30,11 @@ pub(crate) struct Task {
     pub(crate) description: Option<String>,
     #[index]
     pub(crate) due_at: Option<Timestamp>,
+    /// Due date without a Due time; set only when `due_at` is not.
+    pub(crate) due_on: Option<jiff::civil::Date>,
+    /// Orders date-only Tasks before timed Tasks of the same day; see `web::task::due`.
+    #[index]
+    pub(crate) due_sort_at: Option<Timestamp>,
     pub(crate) completed_at: Option<Timestamp>,
     #[index]
     pub(crate) deleted_at: Option<Timestamp>,

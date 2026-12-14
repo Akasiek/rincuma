@@ -54,7 +54,27 @@ async fn insert_due_task(
         name: name.to_owned(),
         owner_id,
         due_at,
+        due_sort_at: due_at,
         completed_at,
+        created_at: now,
+        updated_at: now,
+    })
+    .exec(db)
+    .await
+}
+
+async fn insert_date_only_task(
+    db: &mut toasty::Db,
+    owner_id: i64,
+    name: &str,
+    due_on: jiff::civil::Date,
+) -> toasty::Result<Task> {
+    let now = Timestamp::now();
+    toasty::create!(Task {
+        name: name.to_owned(),
+        owner_id,
+        due_on: Some(due_on),
+        due_sort_at: crate::web::task::due::due_sort_at(None, Some(due_on)),
         created_at: now,
         updated_at: now,
     })
@@ -739,5 +759,76 @@ async fn rejects_conflicting_project_and_overdue_filters() -> Result<(), Box<dyn
         let result = list_for(&state, user.id, request).await;
         assert!(result.is_err());
     }
+    Ok(())
+}
+
+#[tokio::test]
+async fn lists_date_only_tasks_by_day_in_the_viewer_time_zone()
+-> Result<(), Box<dyn std::error::Error>> {
+    let (state, user) = state_with_user().await?;
+    let mut db = state.db().clone();
+    let day = |day| jiff::civil::date(2026, 12, day);
+    let overdue_date = insert_date_only_task(&mut db, user.id, "Overdue date", day(14)).await?;
+    let overdue_timed = insert_due_task(
+        &mut db,
+        user.id,
+        "Overdue timed",
+        Some("2026-12-13T10:00:00Z".parse()?),
+        None,
+    )
+    .await?;
+    let today_date = insert_date_only_task(&mut db, user.id, "Today date", day(15)).await?;
+    let today_timed = insert_due_task(
+        &mut db,
+        user.id,
+        "Today timed",
+        Some("2026-12-15T07:00:00Z".parse()?),
+        None,
+    )
+    .await?;
+    insert_date_only_task(&mut db, user.id, "Tomorrow date", day(16)).await?;
+
+    let response = list_for(
+        &state,
+        user.id,
+        ListTasksQuery {
+            due_from: Some("2026-12-14T23:00:00Z".parse()?),
+            due_before: Some("2026-12-15T23:00:00Z".parse()?),
+            include_overdue: true,
+            time_zone: Some("Europe/Warsaw".to_owned()),
+            sort_by: TaskSort::DueAt,
+            order: SortOrder::Asc,
+            ..ListTasksQuery::default()
+        },
+    )
+    .await?;
+
+    let ids: Vec<_> = response.items.iter().map(|task| task.id).collect();
+    assert_eq!(
+        ids,
+        [
+            overdue_date.id,
+            overdue_timed.id,
+            today_date.id,
+            today_timed.id
+        ]
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn rejects_unknown_time_zone() -> Result<(), Box<dyn std::error::Error>> {
+    let (state, user) = state_with_user().await?;
+    let result = list_for(
+        &state,
+        user.id,
+        ListTasksQuery {
+            time_zone: Some("Mars/Olympus".to_owned()),
+            ..ListTasksQuery::default()
+        },
+    )
+    .await;
+
+    assert!(matches!(result, Err(TaskError::BadRequest(_))));
     Ok(())
 }

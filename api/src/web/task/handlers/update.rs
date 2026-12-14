@@ -14,6 +14,7 @@ use crate::{
         auth::CurrentUser,
         task::{
             TaskError,
+            due::due_sort_at,
             locking::lock_owned_task,
             recurrence::apply_recurrence,
             relations::{validate_active_project, validate_owned_tag},
@@ -31,6 +32,9 @@ pub(in crate::web::task) async fn update(
 ) -> Result<Json<TaskResponse>, TaskError> {
     request.name = request.name.trim().to_owned();
     request.validate().map_err(|_| TaskError::bad_request())?;
+    if request.has_conflicting_due() {
+        return Err(TaskError::bad_request());
+    }
 
     let mut db = state.db().clone();
     let mut transaction = db.transaction().await?;
@@ -48,6 +52,8 @@ pub(in crate::web::task) async fn update(
         name: request.name,
         description: request.description,
         due_at: request.due_at,
+        due_on: request.due_on,
+        due_sort_at: due_sort_at(request.due_at, request.due_on),
         priority: request.priority.unwrap_or(TaskPriority::None),
         project_id: request.project_id,
         parent_id: request.parent_id,
@@ -80,6 +86,7 @@ async fn recurrence_modified_at(
     let changed = task.name != request.name
         || task.description != request.description
         || task.due_at != request.due_at
+        || task.due_on != request.due_on
         || task.priority != request.priority.unwrap_or(TaskPriority::None)
         || task.project_id != request.project_id
         || task.parent_id != request.parent_id

@@ -4,7 +4,7 @@ use axum::{
     Json,
     extract::{Query, State},
 };
-use jiff::Timestamp;
+use jiff::{Timestamp, civil::Date, tz::TimeZone};
 use serde::Deserialize;
 use toasty::stmt::{Expr, List, Query as DbQuery};
 
@@ -16,6 +16,7 @@ use crate::{
         list::{Page, PageResponse, SortOrder},
         task::{
             TaskError,
+            due::first_day_starting_from,
             history::{latest_completed_ids, visible_occurrences},
             recurrence::attach_recurrence,
             response::TaskResponse,
@@ -56,6 +57,8 @@ pub(in crate::web::task) struct ListTasksQuery {
     due_from: Option<Timestamp>,
     due_before: Option<Timestamp>,
     include_overdue: bool,
+    /// IANA time zone of the viewer; needed to match date-only Tasks to the due window.
+    time_zone: Option<String>,
     sort_by: TaskSort,
     order: SortOrder,
     limit: Option<usize>,
@@ -71,6 +74,7 @@ pub(in crate::web::task) async fn list(
     if !is_valid_query(&request) {
         return Err(TaskError::bad_request());
     }
+    let due_days = DueDays::new(&request)?;
 
     let mut db = state.db().clone();
     let now = Timestamp::now();
@@ -91,6 +95,7 @@ pub(in crate::web::task) async fn list(
         tagged_task_ids.as_deref(),
         latest_completed.as_deref(),
         now,
+        due_days,
     )
     .count()
     .exec(&mut db)
@@ -102,6 +107,7 @@ pub(in crate::web::task) async fn list(
             tagged_task_ids.as_deref(),
             latest_completed.as_deref(),
             now,
+            due_days,
         ),
         request.sort_by,
         request.order,
@@ -159,6 +165,7 @@ fn filtered_tasks(
     tagged_task_ids: Option<&[i64]>,
     latest_completed: Option<&[i64]>,
     now: Timestamp,
+    due_days: DueDays,
 ) -> DbQuery<List<Task>> {
     let mut query = Task::not_deleted().filter(Task::fields().owner_id().eq(owner_id));
     if let Some(latest_completed) = latest_completed {
@@ -172,7 +179,7 @@ fn filtered_tasks(
     if let Some(tagged_task_ids) = tagged_task_ids {
         query = query.filter(Task::fields().id().in_list(tagged_task_ids));
     }
-    filter_by_due_window(query, request)
+    filter_by_due_window(query, request, due_days)
 }
 
 fn filter_by_status(
@@ -204,36 +211,88 @@ fn filter_by_project(query: DbQuery<List<Task>>, request: &ListTasksQuery) -> Db
     }
 }
 
+/// Date-only Tasks match the window when their day starts inside it in the viewer's time zone.
+#[derive(Clone, Copy, Default)]
+struct DueDays {
+    from: Option<Date>,
+    before: Option<Date>,
+}
+
+impl DueDays {
+    fn new(request: &ListTasksQuery) -> Result<Self, TaskError> {
+        let Some(name) = request.time_zone.as_deref() else {
+            return Ok(Self::default());
+        };
+        let time_zone = TimeZone::get(name).map_err(|_| TaskError::bad_request())?;
+        let day_of = |instant: Option<Timestamp>| {
+            instant.and_then(|instant| first_day_starting_from(instant, &time_zone))
+        };
+
+        Ok(Self {
+            from: day_of(request.due_from),
+            before: day_of(request.due_before),
+        })
+    }
+}
+
 /// Keeps tasks due inside the window; with `include_overdue`, also unfinished tasks due before it.
 fn filter_by_due_window(
     query: DbQuery<List<Task>>,
     request: &ListTasksQuery,
+    due_days: DueDays,
 ) -> DbQuery<List<Task>> {
-    let Some(window) = due_window(request.due_from, request.due_before) else {
+    let Some(window) = due_window(request.due_from, request.due_before, due_days) else {
         return query;
     };
 
     match request.due_from.filter(|_| request.include_overdue) {
-        Some(from) => query.filter(window.or(unfinished_due_before(from))),
+        Some(from) => query.filter(window.or(unfinished_due_before(from, due_days.from))),
         None => query.filter(window),
     }
 }
 
-fn due_window(from: Option<Timestamp>, before: Option<Timestamp>) -> Option<Expr<bool>> {
+fn due_window(
+    from: Option<Timestamp>,
+    before: Option<Timestamp>,
+    due_days: DueDays,
+) -> Option<Expr<bool>> {
+    let timed = timed_window(from, before)?;
+    match date_window(due_days) {
+        Some(dated) => Some(timed.or(dated)),
+        None => Some(timed),
+    }
+}
+
+fn timed_window(from: Option<Timestamp>, before: Option<Timestamp>) -> Option<Expr<bool>> {
     let starts = from.map(|from| Task::fields().due_at().ge(Some(from)));
     let ends = before.map(|before| Task::fields().due_at().lt(Some(before)));
+    both_or_either(starts, ends)
+}
 
+fn date_window(due_days: DueDays) -> Option<Expr<bool>> {
+    let starts = due_days
+        .from
+        .map(|from| Task::fields().due_on().ge(Some(from)));
+    let ends = due_days
+        .before
+        .map(|before| Task::fields().due_on().lt(Some(before)));
+    both_or_either(starts, ends)
+}
+
+fn both_or_either(starts: Option<Expr<bool>>, ends: Option<Expr<bool>>) -> Option<Expr<bool>> {
     match (starts, ends) {
         (Some(starts), Some(ends)) => Some(starts.and(ends)),
         (starts, ends) => starts.or(ends),
     }
 }
 
-fn unfinished_due_before(from: Timestamp) -> Expr<bool> {
-    Task::fields()
-        .completed_at()
-        .is_none()
-        .and(Task::fields().due_at().lt(Some(from)))
+fn unfinished_due_before(from: Timestamp, from_day: Option<Date>) -> Expr<bool> {
+    let timed_before = Task::fields().due_at().lt(Some(from));
+    let due_before = match from_day {
+        Some(day) => timed_before.or(Task::fields().due_on().lt(Some(day))),
+        None => timed_before,
+    };
+    Task::fields().completed_at().is_none().and(due_before)
 }
 
 fn sorted_tasks(
@@ -248,12 +307,14 @@ fn sorted_tasks(
         (TaskSort::Name, SortOrder::Desc) => {
             query.order_by((Task::fields().name().desc(), Task::fields().id().desc()))
         }
-        (TaskSort::DueAt, SortOrder::Asc) => {
-            query.order_by((Task::fields().due_at().asc(), Task::fields().id().asc()))
-        }
-        (TaskSort::DueAt, SortOrder::Desc) => {
-            query.order_by((Task::fields().due_at().desc(), Task::fields().id().desc()))
-        }
+        (TaskSort::DueAt, SortOrder::Asc) => query.order_by((
+            Task::fields().due_sort_at().asc(),
+            Task::fields().id().asc(),
+        )),
+        (TaskSort::DueAt, SortOrder::Desc) => query.order_by((
+            Task::fields().due_sort_at().desc(),
+            Task::fields().id().desc(),
+        )),
         (TaskSort::CreatedAt, SortOrder::Asc) => {
             query.order_by((Task::fields().created_at().asc(), Task::fields().id().asc()))
         }

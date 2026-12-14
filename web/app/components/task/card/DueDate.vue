@@ -1,16 +1,24 @@
 <script setup lang="ts">
-const props = defineProps<{ dueAt: string; completed: boolean }>();
-const { formattedDateTime, now } = useFormattedDateTime(() => props.dueAt);
+import { getDayKey } from "~/utils/dateTime";
 
+const props = defineProps<{ dueAt: string | null; dueOn: string | null; completed: boolean }>();
+const { formattedDateTime, now, timeZone } = useFormattedDateTime(
+  () => props.dueAt,
+  () => props.dueOn,
+);
+
+// A date-only Due date becomes overdue on the following day.
 const overdue = computed(() => {
   if (props.completed) return false;
-  return new Date(props.dueAt).getTime() < now.value.getTime();
+  if (props.dueAt) return new Date(props.dueAt).getTime() < now.value.getTime();
+
+  return !!props.dueOn && props.dueOn < getDayKey(now.value, timeZone.value);
 });
 </script>
 
 <template>
   <time
-    :datetime="dueAt"
+    :datetime="dueAt ?? dueOn ?? undefined"
     class="inline-flex items-center gap-1 font-sans"
     :class="{
       'text-light-love dark:text-dark-love': overdue,

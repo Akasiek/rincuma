@@ -46,6 +46,7 @@ fn request(task: &Task, tag_ids: Vec<i64>) -> SaveTaskRequest {
         name: task.name.clone(),
         description: task.description.clone(),
         due_at: task.due_at,
+        due_on: None,
         priority: Some(task.priority),
         project_id: task.project_id,
         parent_id: task.parent_id,

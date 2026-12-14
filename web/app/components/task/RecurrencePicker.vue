@@ -10,6 +10,8 @@ const props = defineProps<{
   anchor?: string;
   occurrenceCount?: number;
   disabled?: boolean;
+  /** Shown instead of the summary while the picker is disabled. */
+  disabledHint?: string;
   invalid?: boolean;
   describedby?: string;
 }>();
@@ -49,7 +51,7 @@ function apply() {
         :aria-invalid="invalid"
         :aria-describedby="describedby"
         :aria-label="`Repeat: ${summary}`"
-        :title="`Repeat: ${summary}`"
+        :title="disabled && disabledHint ? disabledHint : `Repeat: ${summary}`"
         :class="
           model
             ? 'bg-light-pine/10 text-light-pine hover:bg-light-pine/20 dark:bg-dark-pine/10 dark:text-dark-pine dark:hover:bg-dark-pine/20'

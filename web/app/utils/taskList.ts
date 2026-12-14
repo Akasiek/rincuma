@@ -1,4 +1,5 @@
 import type { Task } from "#shared/types/task";
+import { parseDate } from "@internationalized/date";
 import { formatDate, getCalendarDate, getDayKey } from "./dateTime";
 
 const sectionOrder = new Map<string, number>([
@@ -72,17 +73,26 @@ function getTaskSection(task: Task, today: string, now: Date, timeZone: string) 
     return { id: "completed", label: "Completed" };
   }
 
-  if (!task.due_at) {
+  const date = getDueDate(task, timeZone);
+  if (!date) {
     return { id: "unscheduled", label: "No date" };
   }
 
-  const date = new Date(task.due_at);
-  const day = getDayKey(date, timeZone);
+  const day = task.due_on ?? getDayKey(date, timeZone);
   if (day < today) {
     return { id: "overdue", label: "Overdue" };
   }
 
   return { id: day, label: formatGroupDate(date, now, timeZone) };
+}
+
+/** A date-only Due date counts as the start of its day in the viewer's time zone. */
+function getDueDate(task: Task, timeZone: string): Date | null {
+  if (task.due_at) {
+    return new Date(task.due_at);
+  }
+
+  return task.due_on ? parseDate(task.due_on).toDate(timeZone) : null;
 }
 
 function compareTaskGroups(left: TaskGroup, right: TaskGroup): number {

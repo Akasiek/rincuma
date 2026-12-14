@@ -332,6 +332,7 @@ async fn create_and_update_cannot_attach_children_to_a_recurring_parent() -> Tes
         name: "Child".to_owned(),
         description: None,
         due_at: None,
+        due_on: None,
         priority: None,
         project_id: None,
         parent_id: Some(parent.id),

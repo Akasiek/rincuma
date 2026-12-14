@@ -29,6 +29,8 @@ export interface Task {
   name: string;
   description: string | null;
   due_at: string | null;
+  /** Date-only Due date (YYYY-MM-DD); set only when `due_at` is not. */
+  due_on: string | null;
   completed_at: string | null;
   series_id: number | null;
   scheduled_at: string | null;
@@ -46,6 +48,7 @@ export interface SaveTaskRequest {
   name: string;
   description?: string | null;
   due_at?: string | null;
+  due_on?: string | null;
   priority?: TaskPriority | null;
   project_id?: number | null;
   parent_id?: number | null;

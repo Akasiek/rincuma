@@ -13,6 +13,7 @@ export interface TaskListQuery {
   due_from?: string;
   due_before?: string;
   include_overdue?: boolean;
+  time_zone?: string;
   sort_by?: TaskSort;
   order?: "asc" | "desc";
 }

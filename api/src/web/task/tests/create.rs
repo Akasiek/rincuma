@@ -15,6 +15,7 @@ fn request(name: &str) -> SaveTaskRequest {
         name: name.to_owned(),
         description: None,
         due_at: None,
+        due_on: None,
         priority: None,
         project_id: None,
         parent_id: None,
@@ -93,6 +94,7 @@ async fn creates_task_with_owned_relations() -> Result<(), Box<dyn std::error::E
         name: "  Child task  ".to_owned(),
         description: Some("Description".to_owned()),
         due_at: Some(due_at),
+        due_on: None,
         priority: Some(TaskPriority::High),
         project_id: Some(project.id),
         parent_id: Some(parent.id),
@@ -263,6 +265,21 @@ async fn rejects_parent_from_different_project() -> Result<(), Box<dyn std::erro
     };
 
     let result = create(State(state), CurrentUser(user), Json(request)).await;
+    assert!(matches!(result, Err(TaskError::BadRequest(_))));
+    Ok(())
+}
+
+#[tokio::test]
+async fn rejects_both_due_time_and_date_only_due() -> Result<(), Box<dyn std::error::Error>> {
+    let (state, user) = state_with_user().await?;
+    let request = SaveTaskRequest {
+        due_at: Some("2026-12-15T12:00:00Z".parse()?),
+        due_on: Some(jiff::civil::date(2026, 12, 15)),
+        ..request("Task")
+    };
+
+    let result = create(State(state), CurrentUser(user), Json(request)).await;
+
     assert!(matches!(result, Err(TaskError::BadRequest(_))));
     Ok(())
 }

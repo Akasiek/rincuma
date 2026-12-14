@@ -76,7 +76,7 @@ async fn rejects_duplicate_tag_name_ignoring_case() -> Result<(), Box<dyn std::e
         name: name.to_owned(),
         color: None,
     };
-    create(
+    let _ = create(
         State(state.clone()),
         CurrentUser(user),
         Json(request("chore")),

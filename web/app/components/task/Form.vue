@@ -34,6 +34,7 @@ const fieldLabels: Record<keyof SaveTaskRequest, string> = {
   name: "Name",
   description: "Description",
   due_at: "Date and time",
+  due_on: "Date",
   priority: "Priority",
   project_id: "Project",
   parent_id: "Parent task",
@@ -70,6 +71,7 @@ const { handleSubmit, defineField, errors, errorBag, isSubmitting, meta, values 
 
 const [recurrence] = defineField("recurrence", fieldValidation);
 const [dueAt] = defineField("due_at", fieldValidation);
+const [dueOn] = defineField("due_on", fieldValidation);
 const showOccurrenceDateNotice = computed(
   () =>
     recurringTask &&
@@ -158,6 +160,8 @@ function submitOnModEnter(event: KeyboardEvent) {
       <div class="mt-3 flex w-full min-w-0 flex-wrap items-center gap-1.5">
         <TimeDatePicker
           v-model="dueAt"
+          v-model:date="dueOn"
+          :time-required="!!recurrence"
           compact
           :describedby="showOccurrenceDateNotice ? `${formId}-due-at-notice` : undefined"
         />
@@ -168,7 +172,8 @@ function submitOnModEnter(event: KeyboardEvent) {
           :due-at="dueAt"
           :occurrence-count="occurrenceCount"
           :anchor="recurrenceAnchor"
-          :disabled="isSubmitting"
+          :disabled="isSubmitting || (!dueAt && !recurrence)"
+          disabled-hint="Set a time to repeat"
           :invalid="!!errors.recurrence"
           :describedby="errors.recurrence ? errorSummaryId : undefined"
         />

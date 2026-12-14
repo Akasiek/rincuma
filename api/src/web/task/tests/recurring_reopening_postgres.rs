@@ -110,6 +110,7 @@ async fn undo_wins_over_an_edit(state: &AppState, owner_id: i64) -> TestResult {
         name: "Late edit".to_owned(),
         description: successor.description,
         due_at: successor.due_at,
+        due_on: None,
         priority: Some(successor.priority),
         project_id: successor.project_id,
         parent_id: successor.parent_id,

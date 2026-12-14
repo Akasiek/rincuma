@@ -129,6 +129,7 @@ async fn create_successor(
         series_id: task.series_id,
         predecessor_task_id: Some(task.id),
         due_at: Some(scheduled_at),
+        due_sort_at: Some(scheduled_at),
         scheduled_at: Some(scheduled_at),
         created_at: now,
         updated_at: now,

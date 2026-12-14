@@ -194,7 +194,7 @@ async fn rejects_name_of_another_tag() -> Result<(), Box<dyn std::error::Error>>
     tag(&mut db, user.id).await?;
     let other = tag(&mut db, user.id).await?;
     let owner = User::get_by_id(&mut db, &user.id).await?;
-    update(
+    let _ = update(
         State(state.clone()),
         CurrentUser(user),
         Path(other.id),

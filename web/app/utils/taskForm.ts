@@ -7,6 +7,7 @@ export function taskFormValues(task?: SaveTaskRequest): SaveTaskRequest {
     name: task?.name ?? "",
     description: task?.description ?? null,
     due_at: task?.due_at ?? null,
+    due_on: task?.due_on ?? null,
     priority: task?.priority ?? "none",
     project_id: task?.project_id ?? null,
     parent_id: task?.parent_id ?? null,

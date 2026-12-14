@@ -14,6 +14,7 @@ pub(super) struct SaveTaskRequest {
     pub(super) name: String,
     pub(super) description: Option<String>,
     pub(super) due_at: Option<Timestamp>,
+    pub(super) due_on: Option<jiff::civil::Date>,
     pub(super) priority: Option<TaskPriority>,
     pub(super) project_id: Option<i64>,
     pub(super) parent_id: Option<i64>,
@@ -23,6 +24,13 @@ pub(super) struct SaveTaskRequest {
     /// Missing preserves the rule; null disables it; an object replaces it.
     #[serde(default)]
     pub(super) recurrence: RecurrenceChange,
+}
+
+impl SaveTaskRequest {
+    /// A Task is due either at a moment or on a date-only Due date, never both.
+    pub(super) fn has_conflicting_due(&self) -> bool {
+        self.due_at.is_some() && self.due_on.is_some()
+    }
 }
 
 fn validate_tag_ids(tag_ids: &[i64], _: &()) -> garde::Result {

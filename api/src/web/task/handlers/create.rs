@@ -9,6 +9,7 @@ use crate::{
         auth::CurrentUser,
         task::{
             TaskError,
+            due::due_sort_at,
             recurrence::apply_recurrence,
             relations::{validate_active_project, validate_owned_tag},
             request::SaveTaskRequest,
@@ -24,6 +25,9 @@ pub(in crate::web::task) async fn create(
 ) -> Result<(StatusCode, Json<TaskResponse>), TaskError> {
     request.name = request.name.trim().to_owned();
     request.validate().map_err(|_| TaskError::bad_request())?;
+    if request.has_conflicting_due() {
+        return Err(TaskError::bad_request());
+    }
 
     let tag_ids = request.tag_ids;
     let now = Timestamp::now();
@@ -56,6 +60,8 @@ pub(in crate::web::task) async fn create(
         name: request.name,
         description: request.description,
         due_at: request.due_at,
+        due_on: request.due_on,
+        due_sort_at: due_sort_at(request.due_at, request.due_on),
         priority: request.priority.unwrap_or(TaskPriority::None),
         owner_id: user.id,
         parent_id: request.parent_id,
