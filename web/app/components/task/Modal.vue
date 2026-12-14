@@ -35,7 +35,7 @@ function focusName(event: Event) {
     v-model:open="open"
     :title="title"
     @open-auto-focus="focusName"
-    class="task-form-modal isolate flex max-h-[calc(100dvh-6rem)] w-[calc(100%-2rem)] max-w-lg flex-col overflow-visible font-serif text-light-text dark:text-dark-text"
+    class="task-form-modal isolate flex max-h-[calc(100dvh-6rem)] w-[calc(100%-2rem)] max-w-xl flex-col overflow-visible font-serif text-light-text dark:text-dark-text"
   >
     <template v-if="$slots.trigger" #trigger>
       <slot name="trigger" />
