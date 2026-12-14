@@ -112,6 +112,17 @@ function onSubmit(event: Event) {
   emit("submitStart");
   return submit(event);
 }
+
+// Capture phase: Tiptap maps Mod-Enter to a hard break, so stop the event before it reaches the editor.
+function submitOnModEnter(event: KeyboardEvent) {
+  const isModEnter = event.key === "Enter" && (event.ctrlKey || event.metaKey);
+  if (!isModEnter || event.isComposing) {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  (event.currentTarget as HTMLFormElement).requestSubmit();
+}
 </script>
 
 <template>
@@ -120,7 +131,8 @@ function onSubmit(event: Event) {
     novalidate
     :aria-busy="isSubmitting"
     @submit="onSubmit"
-    class="flex flex-col rounded-md bg-light-base p-4 pb-10 dark:bg-dark-base"
+    @keydown.capture="submitOnModEnter"
+    class="flex flex-col rounded-md bg-light-base p-4 pb-6 dark:bg-dark-base"
   >
     <fieldset :disabled="isSubmitting" class="contents">
       <Field v-slot="{ componentField }" v-bind="fieldValidation" name="name" label="Name">
@@ -135,16 +147,20 @@ function onSubmit(event: Event) {
         />
       </Field>
 
-      <div
-        class="mt-3 mb-2 flex w-full min-w-0 items-center gap-1 rounded-lg border border-light-highlight-med px-1.5 py-1 dark:border-dark-highlight-med"
-      >
-        <div class="min-w-0 flex-1">
-          <TimeDatePicker
-            v-model="dueAt"
-            compact
-            :describedby="showOccurrenceDateNotice ? `${formId}-due-at-notice` : undefined"
-          />
-        </div>
+      <TaskDescriptionEditor
+        :id="`${formId}-description`"
+        v-model="description"
+        label="Description"
+        placeholder="Something more?"
+        :invalid="!!errors.description"
+        :describedby="errors.description ? errorSummaryId : undefined"
+      />
+      <div class="mt-3 flex w-full min-w-0 flex-wrap items-center gap-1.5">
+        <TimeDatePicker
+          v-model="dueAt"
+          compact
+          :describedby="showOccurrenceDateNotice ? `${formId}-due-at-notice` : undefined"
+        />
         <TaskRecurrencePicker
           v-if="!recurrenceReadonly"
           v-model="recurrence"
@@ -168,7 +184,7 @@ function onSubmit(event: Event) {
         />
         <TagSelect
           v-model="tagIds"
-          class="max-w-28 min-w-0"
+          class="max-w-48 min-w-0"
           :id="`${formId}-tag_ids`"
           compact
           :disabled="isSubmitting"
@@ -177,7 +193,7 @@ function onSubmit(event: Event) {
         />
         <TaskPrioritySelect
           v-model="priority"
-          class="max-w-28 min-w-0"
+          class="max-w-48 min-w-0"
           :id="`${formId}-priority`"
           compact
           :disabled="isSubmitting"
@@ -186,26 +202,17 @@ function onSubmit(event: Event) {
         />
       </div>
 
-      <TaskDescriptionEditor
-        :id="`${formId}-description`"
-        v-model="description"
-        label="Description"
-        placeholder="Something more?"
-        :invalid="!!errors.description"
-        :describedby="errors.description ? errorSummaryId : undefined"
-      />
+      <p
+        v-if="showOccurrenceDateNotice"
+        :id="`${formId}-due-at-notice`"
+        role="status"
+        class="mt-2 px-1 font-sans text-xs text-light-subtle dark:text-dark-subtle"
+      >
+        Changing the date affects only this occurrence.
+        <template v-if="!recurrenceReadonly">
+          If you also change repeat settings, the new schedule starts from this date.
+        </template>
+      </p>
     </fieldset>
-
-    <p
-      v-if="showOccurrenceDateNotice"
-      :id="`${formId}-due-at-notice`"
-      role="status"
-      class="mb-3 px-4 font-sans text-xs text-light-subtle dark:text-dark-subtle"
-    >
-      Changing the date affects only this occurrence.
-      <template v-if="!recurrenceReadonly">
-        If you also change repeat settings, the new schedule starts from this date.
-      </template>
-    </p>
   </form>
 </template>

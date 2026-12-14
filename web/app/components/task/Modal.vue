@@ -17,6 +17,13 @@ const {
   isSubmitting?: boolean;
 }>();
 
+const modKey = ref("Ctrl");
+onMounted(() => {
+  if (/Mac|iPhone|iPad/.test(navigator.userAgent)) {
+    modKey.value = "⌘";
+  }
+});
+
 function focusField(fieldId: string) {
   document.getElementById(fieldId)?.focus();
 }
@@ -65,26 +72,40 @@ function focusName(event: Event) {
     <button
       type="button"
       :aria-label="`Close ${title.toLowerCase()}`"
-      class="absolute -top-4 -right-4 z-20 flex size-10 -rotate-2 cursor-pointer items-center justify-center rounded-md border-2 border-transparent bg-light-love shadow-[0_0_1em_#00000044] brightness-90 transition duration-160 ease-(--ease-out-strong) hover:scale-105 hover:rotate-0 hover:brightness-100 focus-visible:scale-105 focus-visible:rotate-0 focus-visible:brightness-100 enabled:active:scale-97 motion-reduce:active:scale-100 dark:bg-dark-love"
+      class="absolute -top-4 -right-4 z-20 flex size-10 -rotate-2 cursor-pointer items-center justify-center rounded-md border-2 border-transparent bg-light-overlay shadow-[0_0_1em_#00000044] brightness-90 transition duration-160 ease-(--ease-out-strong) hover:scale-105 hover:rotate-0 hover:brightness-100 focus-visible:scale-105 focus-visible:rotate-0 focus-visible:brightness-100 enabled:active:scale-97 motion-reduce:active:scale-100 dark:bg-dark-overlay"
       @click="() => (open = false)"
     >
-      <Icon name="carbon:close" class="size-8 text-light-base dark:text-dark-base" />
+      <Icon name="carbon:close" class="size-8 text-light-text dark:text-dark-text" />
     </button>
 
     <div v-if="$slots.actions" class="absolute -bottom-4 -left-4 z-20">
       <slot name="actions" />
     </div>
 
-    <button
-      type="submit"
-      :form="formId"
-      :disabled="isSubmitting || saveDisabled"
-      :aria-busy="isSubmitting"
-      aria-label="Save task"
-      class="absolute -right-6 -bottom-4 z-20 flex size-12 rotate-1 cursor-pointer items-center justify-center rounded-md border-2 border-transparent bg-light-base shadow-[0_0_1em_#00000044] brightness-90 transition duration-160 ease-(--ease-out-strong) hover:scale-105 hover:rotate-0 hover:brightness-100 focus-visible:scale-105 focus-visible:rotate-0 focus-visible:brightness-100 enabled:active:scale-97 disabled:cursor-wait disabled:opacity-60 motion-reduce:active:scale-100 dark:bg-dark-pine"
-    >
-      <Icon name="carbon:save" class="size-8 text-light-text dark:text-dark-text" />
-    </button>
+    <div class="group absolute -right-6 -bottom-4 z-20">
+      <span
+        class="pointer-events-none absolute right-0 bottom-full mb-2 rounded-md bg-light-base p-1 whitespace-nowrap text-light-subtle opacity-0 shadow-[0_0_1em_#00000044] transition-opacity duration-150 ease-(--ease-out-strong) group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 dark:bg-dark-base dark:text-dark-subtle pointer-coarse:hidden"
+      >
+        <ShortcutKey :shortcut="`${modKey} ↵`" />
+      </span>
+
+      <button
+        type="submit"
+        :form="formId"
+        :disabled="isSubmitting || saveDisabled"
+        :aria-busy="isSubmitting"
+        aria-label="Save task"
+        aria-keyshortcuts="Control+Enter Meta+Enter"
+        class="flex size-12 rotate-1 cursor-pointer items-center justify-center rounded-md border-2 border-transparent bg-light-base shadow-[0_0_1em_#00000044] brightness-90 transition duration-160 ease-(--ease-out-strong) hover:scale-105 hover:rotate-0 hover:brightness-100 focus-visible:scale-105 focus-visible:rotate-0 focus-visible:brightness-100 enabled:active:scale-97 disabled:cursor-wait disabled:opacity-60 motion-reduce:active:scale-100 dark:bg-dark-pine"
+      >
+        <Icon
+          :name="isSubmitting ? 'carbon:circle-dash' : 'carbon:save'"
+          :class="{ 'animate-spin motion-reduce:animate-none': isSubmitting }"
+          class="size-8 text-light-text dark:text-dark-text"
+          aria-hidden="true"
+        />
+      </button>
+    </div>
   </BaseModal>
 </template>
 
