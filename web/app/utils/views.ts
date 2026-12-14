@@ -1,5 +1,27 @@
 import type { Project } from "#shared/types/project";
 import type { Tag } from "#shared/types/tag";
+import type { TaskFilters } from "#shared/types/taskFilters";
+
+export const viewFilters = {
+  inbox: { status: "active", without_project: true },
+  today: { period: "today", include_overdue: true, sort_by: "due_at", order: "asc" },
+  "next-seven-days": {
+    period: "next-seven-days",
+    include_overdue: true,
+    sort_by: "due_at",
+    order: "asc",
+  },
+  "next-thirty-days": {
+    period: "next-thirty-days",
+    include_overdue: true,
+    sort_by: "due_at",
+    order: "asc",
+  },
+  completed: { status: "completed", sort_by: "completed_at", order: "desc" },
+} satisfies Record<string, TaskFilters>;
+
+/** Built-in views whose navigation link shows the Active task count. */
+export const countedViews = ["inbox", "today", "next-seven-days", "next-thirty-days"] as const;
 
 export const builtInViews = [
   { value: "inbox", to: "/inbox", icon: "carbon:task", label: "Inbox" },

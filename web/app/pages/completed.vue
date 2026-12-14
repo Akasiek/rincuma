@@ -5,10 +5,6 @@ useHead({ title: "Completed" });
 
 <template>
   <TaskWorkspace>
-    <TaskList
-      title="Completed"
-      group-by="completion"
-      :filters="{ status: 'completed', sort_by: 'completed_at', order: 'desc' }"
-    />
+    <TaskList title="Completed" group-by="completion" :filters="viewFilters.completed" />
   </TaskWorkspace>
 </template>

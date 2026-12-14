@@ -5,9 +5,6 @@ useHead({ title: "Today" });
 
 <template>
   <TaskWorkspace>
-    <TaskList
-      title="Today"
-      :filters="{ period: 'today', include_overdue: true, sort_by: 'due_at', order: 'asc' }"
-    />
+    <TaskList title="Today" :filters="viewFilters.today" />
   </TaskWorkspace>
 </template>

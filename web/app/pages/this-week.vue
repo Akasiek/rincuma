@@ -5,14 +5,6 @@ useHead({ title: "Next 7 days" });
 
 <template>
   <TaskWorkspace>
-    <TaskList
-      title="Next 7 days"
-      :filters="{
-        period: 'next-seven-days',
-        include_overdue: true,
-        sort_by: 'due_at',
-        order: 'asc',
-      }"
-    />
+    <TaskList title="Next 7 days" :filters="viewFilters['next-seven-days']" />
   </TaskWorkspace>
 </template>

@@ -19,6 +19,7 @@ const records = computed(() => {
     (left, right) => left.name.localeCompare(right.name) || left.id - right.id,
   );
 });
+const activeTaskCounts = useDictionaryActiveTaskCounts(props.section);
 const open = computed(() => preferences.isOpen(props.section, records.value.length));
 const active = computed(() => route.path.startsWith(`/${props.section}/`));
 
@@ -66,7 +67,8 @@ async function toggle(value: boolean) {
             class="size-2.5 shrink-0 rounded-full bg-light-muted dark:bg-dark-muted"
             aria-hidden="true"
           />
-          <span class="truncate">{{ record.name }}</span>
+          <span class="flex-1 truncate">{{ record.name }}</span>
+          <NavigationCount :count="activeTaskCounts.get(record.id)" />
         </NuxtLink>
       </nav>
       <p v-else class="px-6 py-2 font-sans text-xs text-light-subtle dark:text-dark-subtle">

@@ -5,6 +5,6 @@ useHead({ title: "Inbox" });
 
 <template>
   <TaskWorkspace>
-    <TaskList title="Inbox" :filters="{ status: 'active', without_project: true }" />
+    <TaskList title="Inbox" :filters="viewFilters.inbox" />
   </TaskWorkspace>
 </template>

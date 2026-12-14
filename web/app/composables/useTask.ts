@@ -28,11 +28,15 @@ export function useTask() {
     await refreshNuxtData(keys);
   }
 
-  async function listTasks(filters: TaskListQuery = {}): Promise<Task[]> {
-    const key = getTaskListKey(filters);
+  /** Lets `refreshTaskLists` refetch async data stored under this key. */
+  function registerTaskListKey(key: string) {
     if (!registeredTaskListKeys.value.includes(key)) {
       registeredTaskListKeys.value.push(key);
     }
+  }
+
+  async function listTasks(filters: TaskListQuery = {}): Promise<Task[]> {
+    registerTaskListKey(getTaskListKey(filters));
 
     const tasks: Task[] = [];
     let offset = 0;
@@ -53,6 +57,14 @@ export function useTask() {
         throw new Error("Cannot fetch the full task list.");
       }
     }
+  }
+
+  async function countTasks(filters: TaskListQuery): Promise<number> {
+    const page = await requestFetch<PageResponse<Task>>("/api/tasks", {
+      query: { ...filters, limit: 1 },
+    });
+
+    return page.total;
   }
 
   async function listAllTasks(): Promise<Task[]> {
@@ -103,6 +115,8 @@ export function useTask() {
     reopenTask,
     listTasks,
     listAllTasks,
+    countTasks,
+    registerTaskListKey,
     taskListKeyPrefix,
     getTaskListKey,
     refreshTaskLists,

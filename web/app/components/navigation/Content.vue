@@ -1,8 +1,11 @@
 <script setup lang="ts">
 const emit = defineEmits<{ navigate: [] }>();
 const preferences = useNavigationPreferencesStore();
+const activeTaskCounts = useActiveTaskCounts();
 const applicationItems = computed(() =>
-  preferences.builtInViewItems.filter((view) => !view.hidden),
+  preferences.builtInViewItems
+    .filter((view) => !view.hidden)
+    .map((view) => ({ ...view, count: activeTaskCounts.value[view.value] })),
 );
 const personalItems = [{ to: "/settings", icon: "carbon:settings", label: "Settings" }];
 </script>
