@@ -37,10 +37,18 @@ const canApply = computed(() => !!selectedDate.value && !!selectedTime.value);
 watch(open, (isOpen) => {
   if (!isOpen) return;
   error.value = "";
-  const date = new Date(dateTime.value ?? Date.now());
+  const date = dateTime.value ? new Date(dateTime.value) : getNextFullHour();
   selectedDate.value = new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate());
   selectedTime.value = new Time(date.getHours(), date.getMinutes());
 });
+
+function getNextFullHour(): Date {
+  const date = new Date();
+  const isFullHour = date.getMinutes() === 0;
+  date.setMinutes(isFullHour ? 0 : 60, 0, 0);
+
+  return date;
+}
 
 function apply() {
   if (!selectedDate.value || !selectedTime.value) return;
