@@ -10,7 +10,12 @@ use crate::{
     db::Tag,
     web::{
         auth::CurrentUser,
-        tag::{TagError, request::SaveTagRequest, response::TagResponse},
+        tag::{
+            TagError,
+            request::SaveTagRequest,
+            response::TagResponse,
+            unique_name::{ensure_name_available, name_conflict_or},
+        },
     },
 };
 
@@ -27,14 +32,19 @@ pub(in crate::web::tag) async fn update(
     let mut tag = Tag::get_owned(&mut db, id, user.id)
         .await?
         .ok_or_else(TagError::related_resource_not_found)?;
+    ensure_name_available(&mut db, user.id, &request.name, Some(id)).await?;
+    let name = request.name.clone();
 
-    toasty::update!(tag {
+    let result = toasty::update!(tag {
         name: request.name,
         color: request.color,
         updated_at: Timestamp::now(),
     })
     .exec(&mut db)
-    .await?;
+    .await;
+    if let Err(error) = result {
+        return Err(name_conflict_or(&mut db, user.id, &name, Some(id), error).await);
+    }
 
     Ok(Json(tag.into()))
 }

@@ -19,10 +19,11 @@ const userStore = useUserStore();
 const route = useRoute();
 const formId = useId();
 const toast = useToastManager();
-const { handleSubmit, isSubmitting, meta, resetForm } = useForm<DictionaryFormValues>({
-  initialValues: emptyDictionaryForm(),
-  validationSchema: { name: validateDictionaryName, color: validateDictionaryColor },
-});
+const { handleSubmit, isSubmitting, meta, resetForm, setFieldError } =
+  useForm<DictionaryFormValues>({
+    initialValues: emptyDictionaryForm(),
+    validationSchema: { name: validateDictionaryName, color: validateDictionaryColor },
+  });
 
 const saved = ref(false);
 const error = ref("");
@@ -78,7 +79,13 @@ const submit = handleSubmit(async (values) => {
 
   try {
     await props.save({ ...values, name: values.name.trim() });
-  } catch {
+  } catch (saveError) {
+    const isDuplicateName =
+      (saveError as { response?: { status?: number } })?.response?.status === 409;
+    if (isDuplicateName) {
+      setFieldError("name", `A ${props.kind} with this name already exists.`);
+      return;
+    }
     error.value = `Could not save the ${props.kind}. Please try again.`;
     return;
   }

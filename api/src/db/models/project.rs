@@ -36,4 +36,18 @@ impl Project {
             .await?
             .filter(|project| project.owner_id == owner_id))
     }
+
+    /// Compares names like the database unique index: ignoring case and surrounding whitespace.
+    pub(crate) async fn is_name_taken(
+        executor: &mut dyn toasty::Executor,
+        owner_id: i64,
+        name: &str,
+        except_id: Option<i64>,
+    ) -> toasty::Result<bool> {
+        let name_key = name.trim().to_lowercase();
+        let projects = Self::filter_by_owner_id(owner_id).exec(executor).await?;
+        Ok(projects.into_iter().any(|project| {
+            Some(project.id) != except_id && project.name.trim().to_lowercase() == name_key
+        }))
+    }
 }

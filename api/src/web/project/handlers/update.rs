@@ -10,7 +10,12 @@ use crate::{
     db::Project,
     web::{
         auth::CurrentUser,
-        project::{ProjectError, request::SaveProjectRequest, response::ProjectResponse},
+        project::{
+            ProjectError,
+            request::SaveProjectRequest,
+            response::ProjectResponse,
+            unique_name::{ensure_name_available, name_conflict_or},
+        },
     },
 };
 
@@ -29,15 +34,20 @@ pub(in crate::web::project) async fn update(
     let mut project = Project::get_owned(&mut db, id, user.id)
         .await?
         .ok_or_else(ProjectError::related_resource_not_found)?;
+    ensure_name_available(&mut db, user.id, &request.name, Some(id)).await?;
+    let name = request.name.clone();
 
-    toasty::update!(project {
+    let result = toasty::update!(project {
         name: request.name,
         description: request.description,
         color: request.color,
         updated_at: Timestamp::now(),
     })
     .exec(&mut db)
-    .await?;
+    .await;
+    if let Err(error) = result {
+        return Err(name_conflict_or(&mut db, user.id, &name, Some(id), error).await);
+    }
 
     Ok(Json(project.into()))
 }

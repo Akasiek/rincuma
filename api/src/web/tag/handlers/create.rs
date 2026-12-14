@@ -7,7 +7,12 @@ use crate::{
     db::Tag,
     web::{
         auth::CurrentUser,
-        tag::{TagError, request::SaveTagRequest, response::TagResponse},
+        tag::{
+            TagError,
+            request::SaveTagRequest,
+            response::TagResponse,
+            unique_name::{ensure_name_available, name_conflict_or},
+        },
     },
 };
 
@@ -21,7 +26,9 @@ pub(in crate::web::tag) async fn create(
 
     let now = Timestamp::now();
     let mut db = state.db().clone();
-    let tag = toasty::create!(Tag {
+    ensure_name_available(&mut db, user.id, &request.name, None).await?;
+    let name = request.name.clone();
+    let result = toasty::create!(Tag {
         name: request.name,
         color: request.color,
         owner_id: user.id,
@@ -29,7 +36,11 @@ pub(in crate::web::tag) async fn create(
         updated_at: now,
     })
     .exec(&mut db)
-    .await?;
+    .await;
+    let tag = match result {
+        Ok(tag) => tag,
+        Err(error) => return Err(name_conflict_or(&mut db, user.id, &name, None, error).await),
+    };
 
     Ok((StatusCode::CREATED, Json(tag.into())))
 }

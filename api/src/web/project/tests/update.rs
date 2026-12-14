@@ -187,3 +187,48 @@ async fn update_route_requires_authentication() -> Result<(), Box<dyn std::error
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     Ok(())
 }
+
+#[tokio::test]
+async fn keeps_own_project_name_in_different_case() -> Result<(), Box<dyn std::error::Error>> {
+    let (state, user) = state_with_user().await?;
+    let mut db = state.db().clone();
+    let original = project(&mut db, user.id).await?;
+
+    let Json(response) = update(
+        State(state),
+        CurrentUser(user),
+        Path(original.id),
+        Json(request("ORIGINAL PROJECT")),
+    )
+    .await?;
+
+    assert_eq!(response.name, "ORIGINAL PROJECT");
+    Ok(())
+}
+
+#[tokio::test]
+async fn rejects_name_of_another_project() -> Result<(), Box<dyn std::error::Error>> {
+    let (state, user) = state_with_user().await?;
+    let mut db = state.db().clone();
+    project(&mut db, user.id).await?;
+    let other = project(&mut db, user.id).await?;
+    let owner = User::get_by_id(&mut db, &user.id).await?;
+    update(
+        State(state.clone()),
+        CurrentUser(user),
+        Path(other.id),
+        Json(request("Other project")),
+    )
+    .await?;
+
+    let result = update(
+        State(state),
+        CurrentUser(owner),
+        Path(other.id),
+        Json(request(" original project ")),
+    )
+    .await;
+
+    assert!(matches!(result, Err(ProjectError::Conflict(..))));
+    Ok(())
+}

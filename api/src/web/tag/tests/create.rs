@@ -2,7 +2,7 @@ use axum::{Json, extract::State, http::StatusCode};
 
 use super::{SaveTagRequest, create};
 use crate::{
-    db::Tag,
+    db::{Tag, User},
     web::{auth::CurrentUser, tag::TagError, test_support::state_with_user},
 };
 
@@ -64,5 +64,27 @@ async fn rejects_invalid_tag_names_and_colors() -> Result<(), Box<dyn std::error
         let result = create(State(state), CurrentUser(user), Json(request)).await;
         assert!(matches!(result, Err(TagError::BadRequest(_))));
     }
+    Ok(())
+}
+
+#[tokio::test]
+async fn rejects_duplicate_tag_name_ignoring_case() -> Result<(), Box<dyn std::error::Error>> {
+    let (state, user) = state_with_user().await?;
+    let mut db = state.db().clone();
+    let owner = User::get_by_id(&mut db, &user.id).await?;
+    let request = |name: &str| SaveTagRequest {
+        name: name.to_owned(),
+        color: None,
+    };
+    create(
+        State(state.clone()),
+        CurrentUser(user),
+        Json(request("chore")),
+    )
+    .await?;
+
+    let result = create(State(state), CurrentUser(owner), Json(request(" Chore "))).await;
+
+    assert!(matches!(result, Err(TagError::Conflict(..))));
     Ok(())
 }

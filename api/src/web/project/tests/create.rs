@@ -3,7 +3,7 @@ use garde::Validate;
 
 use super::{SaveProjectRequest, create};
 use crate::{
-    db::Project,
+    db::{Project, User},
     web::{auth::CurrentUser, project::ProjectError, test_support::state_with_user},
 };
 
@@ -75,4 +75,27 @@ fn validates_optional_hex_color() {
         };
         assert!(request.validate().is_err());
     }
+}
+
+#[tokio::test]
+async fn rejects_duplicate_project_name_ignoring_case() -> Result<(), Box<dyn std::error::Error>> {
+    let (state, user) = state_with_user().await?;
+    let mut db = state.db().clone();
+    let owner = User::get_by_id(&mut db, &user.id).await?;
+    let request = |name: &str| SaveProjectRequest {
+        name: name.to_owned(),
+        description: None,
+        color: None,
+    };
+    create(
+        State(state.clone()),
+        CurrentUser(user),
+        Json(request("Home")),
+    )
+    .await?;
+
+    let result = create(State(state), CurrentUser(owner), Json(request(" HOME "))).await;
+
+    assert!(matches!(result, Err(ProjectError::Conflict(..))));
+    Ok(())
 }

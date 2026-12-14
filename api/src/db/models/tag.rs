@@ -37,6 +37,20 @@ impl Tag {
             .await?
             .filter(|tag| tag.owner_id == owner_id))
     }
+
+    /// Compares names like the database unique index: ignoring case and surrounding whitespace.
+    pub(crate) async fn is_name_taken(
+        executor: &mut dyn toasty::Executor,
+        owner_id: i64,
+        name: &str,
+        except_id: Option<i64>,
+    ) -> toasty::Result<bool> {
+        let name_key = name.trim().to_lowercase();
+        let tags = Self::filter_by_owner_id(owner_id).exec(executor).await?;
+        Ok(tags
+            .into_iter()
+            .any(|tag| Some(tag.id) != except_id && tag.name.trim().to_lowercase() == name_key))
+    }
 }
 
 #[derive(Debug, Model)]

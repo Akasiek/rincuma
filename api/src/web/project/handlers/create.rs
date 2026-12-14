@@ -7,7 +7,12 @@ use crate::{
     db::Project,
     web::{
         auth::CurrentUser,
-        project::{ProjectError, request::SaveProjectRequest, response::ProjectResponse},
+        project::{
+            ProjectError,
+            request::SaveProjectRequest,
+            response::ProjectResponse,
+            unique_name::{ensure_name_available, name_conflict_or},
+        },
     },
 };
 
@@ -23,7 +28,9 @@ pub(in crate::web::project) async fn create(
 
     let now = Timestamp::now();
     let mut db = state.db().clone();
-    let project = toasty::create!(Project {
+    ensure_name_available(&mut db, user.id, &request.name, None).await?;
+    let name = request.name.clone();
+    let result = toasty::create!(Project {
         name: request.name,
         description: request.description,
         color: request.color,
@@ -32,7 +39,11 @@ pub(in crate::web::project) async fn create(
         updated_at: now,
     })
     .exec(&mut db)
-    .await?;
+    .await;
+    let project = match result {
+        Ok(project) => project,
+        Err(error) => return Err(name_conflict_or(&mut db, user.id, &name, None, error).await),
+    };
 
     Ok((StatusCode::CREATED, Json(project.into())))
 }
