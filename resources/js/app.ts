@@ -5,9 +5,17 @@ import AuthLayout from './layouts/AuthLayout.vue';
 
 void createInertiaApp({
   serverHead: true,
-  layout: (name) => (name.startsWith('auth/') ? AuthLayout : AppLayout),
+  title: (title) => (title ? `${title} · Rincuma` : 'Rincuma'),
+  // The error page has its own layout, so it works for guests too.
+  layout: (name) => {
+    if (name === 'Error') {
+      return undefined;
+    }
+
+    return name.startsWith('auth/') ? AuthLayout : AppLayout;
+  },
   progress: {
-    color: '#7c6f64',
+    color: 'hsl(197deg, 53%, 34%)',
   },
 });
 

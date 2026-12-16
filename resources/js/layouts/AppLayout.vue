@@ -1,14 +1,22 @@
 <script setup lang="ts">
-import Header from '@/components/Header.vue';
-import Toasts from '@/components/Toasts.vue';
+import { ToastProvider } from 'reka-ui';
+import AppContent from '@/components/layout/AppContent.vue';
+import DesktopSidebar from '@/components/navigation/DesktopSidebar.vue';
+import MobileTopBar from '@/components/navigation/MobileTopBar.vue';
+import Toasts from '@/components/layout/Toasts.vue';
 </script>
 
 <template>
-  <Header />
-
-  <main class="mx-auto max-w-2xl px-4 py-8">
-    <slot />
-  </main>
-
-  <Toasts />
+  <ToastProvider :duration="8000">
+    <div
+      class="flex h-dvh min-h-0 w-full flex-col overflow-hidden pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex-row"
+    >
+      <DesktopSidebar />
+      <MobileTopBar />
+      <AppContent>
+        <slot />
+      </AppContent>
+    </div>
+    <Toasts />
+  </ToastProvider>
 </template>

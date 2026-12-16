@@ -2,12 +2,22 @@
 <html lang="en">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+        <script>
+            // Sets the theme before the first paint; useDark keeps it in sync afterwards.
+            (() => {
+                const saved = localStorage.getItem('vueuse-color-scheme');
+                const systemDark = matchMedia('(prefers-color-scheme: dark)').matches;
+                const dark = saved === 'dark' || ((saved === null || saved === 'auto') && systemDark);
+                document.documentElement.classList.toggle('dark', dark);
+            })();
+        </script>
 
         {{ vite("resources/js/app.ts", "resources/js/pages/" ~ page.component ~ ".vue") }}
         {{ inertia_head }}
     </head>
-    <body class="antialiased">
+    <body class="bg-light-base font-serif text-light-text antialiased dark:bg-dark-base dark:text-dark-text">
         {{ inertia }}
     </body>
 </html>

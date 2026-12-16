@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
-import PageHeading from '@/components/PageHeading.vue';
-import ProjectRow from '@/components/ProjectRow.vue';
+import PageHeading from '@/components/layout/PageHeading.vue';
+import ProjectRow from '@/components/projects/ProjectRow.vue';
 import type { Project } from '@/types/project';
 
 defineProps<{ projects: Project[] }>();

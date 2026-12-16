@@ -7,7 +7,7 @@ use laravel::model::create;
 use laravel::prelude::*;
 
 use crate::config::accounts::Accounts;
-use crate::http::handlers::welcome;
+use crate::http::handlers::home;
 use crate::http::login_email;
 use crate::models::User;
 
@@ -51,5 +51,5 @@ pub async fn store(
     auth.login(&user).await?;
     login_email::remember(&session, &user);
 
-    Ok(redirect!(welcome::show))
+    Ok(redirect!(home::show))
 }

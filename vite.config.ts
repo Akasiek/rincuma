@@ -2,6 +2,7 @@ import inertia from '@inertiajs/vite';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
+import icons from 'unplugin-icons/vite';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
@@ -24,6 +25,7 @@ export default defineConfig({
     }),
     inertia(),
     vue(),
+    icons({ compiler: 'vue3' }),
     tailwindcss(),
   ]),
   server: {

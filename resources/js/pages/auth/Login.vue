@@ -1,36 +1,47 @@
 <script setup lang="ts">
 import { Form, Link, usePage } from '@inertiajs/vue3';
-import AuthFooter from '@/components/AuthFooter.vue';
-import FormField from '@/components/FormField.vue';
-import PageHeading from '@/components/PageHeading.vue';
+import AppButton from '@/components/ui/AppButton.vue';
+import AuthFooter from '@/components/auth/AuthFooter.vue';
+import AuthHeading from '@/components/auth/AuthHeading.vue';
+import FormField from '@/components/ui/FormField.vue';
+import IconArrowRight from '~icons/carbon/arrow-right';
 
 const page = usePage();
 </script>
 
 <template>
-  <PageHeading title="Log in" />
+  <AuthHeading title="Log in" heading="Welcome back." description="Log in to pick up where you left off." />
 
-  <Form
-    action="/login"
-    method="post"
-    :reset-on-error="['password']"
-    class="grid gap-4"
-    #default="{ errors, processing }"
-  >
-    <FormField name="email" label="Email" type="email" autocomplete="email" :error="errors.email" />
-    <FormField
-      name="password"
-      label="Password"
-      type="password"
-      autocomplete="current-password"
-      :error="errors.password"
-    />
-
-    <button type="submit" :disabled="processing" class="border px-3 py-1">Log in</button>
+  <Form action="/login" method="post" :reset-on-error="['password']" #default="{ errors, processing }">
+    <fieldset :disabled="processing" class="space-y-5">
+      <legend class="sr-only">Login credentials</legend>
+      <FormField
+        name="email"
+        label="Email"
+        type="email"
+        autocomplete="username"
+        placeholder="you@example.com"
+        :error="errors.email"
+      />
+      <FormField
+        name="password"
+        label="Password"
+        type="password"
+        autocomplete="current-password"
+        placeholder="Enter your password"
+        :error="errors.password"
+      />
+      <AppButton type="submit" variant="primary" full-width :loading="processing" class="mt-2 min-h-12">
+        {{ processing ? 'Logging in…' : 'Log in' }}
+        <IconArrowRight v-if="!processing" class="size-4" aria-hidden="true" />
+      </AppButton>
+    </fieldset>
   </Form>
 
   <AuthFooter v-if="page.props.registration_enabled">
-    No account yet?
-    <Link href="/register" class="underline">Sign up</Link>
+    New here?
+    <Link href="/register" class="font-medium text-light-pine underline-offset-4 hover:underline dark:text-dark-foam">
+      Create account
+    </Link>
   </AuthFooter>
 </template>

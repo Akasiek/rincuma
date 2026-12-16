@@ -11,10 +11,12 @@ export function useUnsavedChangesGuard(forms: Ref<FormComponentRef | null>[], sa
   const isDirty = () => forms.some((form) => form.value?.isDirty);
   const isSaving = () => forms.some((form) => form.value?.processing);
   const isOwnSave = (visit: PendingVisit) => visit.method !== 'get' && visit.url.pathname.startsWith(savePath);
+  // Saves that keep the page, like opening a sidebar section, don't leave it.
+  const staysOnPage = (visit: PendingVisit) => visit.preserveState === true;
 
   const stopGuard = router.on('before', (event) => {
     const visit = event.detail.visit;
-    const mustHold = !leaving && !isOwnSave(visit) && (isSaving() || isDirty());
+    const mustHold = !leaving && !isOwnSave(visit) && !staysOnPage(visit) && (isSaving() || isDirty());
 
     if (!mustHold) {
       return;

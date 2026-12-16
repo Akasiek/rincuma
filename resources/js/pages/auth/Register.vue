@@ -1,35 +1,56 @@
 <script setup lang="ts">
 import { Form, Link } from '@inertiajs/vue3';
-import AuthFooter from '@/components/AuthFooter.vue';
-import FormField from '@/components/FormField.vue';
-import PageHeading from '@/components/PageHeading.vue';
+import AppButton from '@/components/ui/AppButton.vue';
+import AuthFooter from '@/components/auth/AuthFooter.vue';
+import AuthHeading from '@/components/auth/AuthHeading.vue';
+import FormField from '@/components/ui/FormField.vue';
+import IconArrowRight from '~icons/carbon/arrow-right';
 </script>
 
 <template>
-  <PageHeading title="Sign up" />
+  <AuthHeading title="Sign up" heading="Create your account." description="Start keeping your plans in one place." />
 
   <Form
     action="/register"
     method="post"
     :reset-on-error="['password', 'password_confirmation']"
-    class="grid gap-4"
     #default="{ errors, processing }"
   >
-    <FormField name="email" label="Email" type="email" autocomplete="email" :error="errors.email" />
-    <FormField name="password" label="Password" type="password" autocomplete="new-password" :error="errors.password" />
-    <FormField
-      name="password_confirmation"
-      label="Confirm password"
-      type="password"
-      autocomplete="new-password"
-      :error="errors.password_confirmation"
-    />
-
-    <button type="submit" :disabled="processing" class="border px-3 py-1">Create account</button>
+    <fieldset :disabled="processing" class="space-y-5">
+      <legend class="sr-only">Account details</legend>
+      <FormField
+        name="email"
+        label="Email"
+        type="email"
+        autocomplete="email"
+        placeholder="you@example.com"
+        :error="errors.email"
+      />
+      <FormField
+        name="password"
+        label="Password"
+        type="password"
+        autocomplete="new-password"
+        :error="errors.password"
+      />
+      <FormField
+        name="password_confirmation"
+        label="Confirm password"
+        type="password"
+        autocomplete="new-password"
+        :error="errors.password_confirmation"
+      />
+      <AppButton type="submit" variant="primary" full-width :loading="processing" class="mt-2 min-h-12">
+        {{ processing ? 'Creating account…' : 'Create account' }}
+        <IconArrowRight v-if="!processing" class="size-4" aria-hidden="true" />
+      </AppButton>
+    </fieldset>
   </Form>
 
   <AuthFooter>
     Already have an account?
-    <Link href="/login" class="underline">Log in</Link>
+    <Link href="/login" class="font-medium text-light-pine underline-offset-4 hover:underline dark:text-dark-foam">
+      Log in
+    </Link>
   </AuthFooter>
 </template>

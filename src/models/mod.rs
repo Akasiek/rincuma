@@ -1,3 +1,4 @@
+pub mod navigation_preference;
 pub mod project;
 mod user;
 

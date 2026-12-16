@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
+import AppLogo from '@/components/ui/AppLogo.vue';
 
 const props = defineProps<{
   error: {
@@ -20,9 +21,16 @@ const message = messages[props.error.status] ?? props.error.message;
 </script>
 
 <template>
-  <section class="grid gap-4 py-16 text-center">
-    <p class="text-6xl font-semibold">{{ error.status }}</p>
-    <p>{{ message }}</p>
-    <Link href="/" class="underline">Back to the home page</Link>
-  </section>
+  <Head :title="String(error.status)" />
+  <main class="flex min-h-dvh flex-col items-center justify-center gap-6 px-6 py-16 text-center">
+    <AppLogo class="size-10" />
+    <p class="text-7xl font-black tracking-tight text-light-pine dark:text-dark-foam">{{ error.status }}</p>
+    <p class="max-w-sm font-sans text-sm leading-relaxed text-light-subtle dark:text-dark-subtle">{{ message }}</p>
+    <Link
+      href="/"
+      class="font-sans text-sm font-medium text-light-pine underline-offset-4 hover:underline dark:text-dark-foam"
+    >
+      Back to Rincuma
+    </Link>
+  </main>
 </template>
