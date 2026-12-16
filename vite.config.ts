@@ -15,6 +15,7 @@ export default defineConfig({
     tabWidth: 2,
     singleQuote: true,
     ignorePatterns: ['**/*.md', 'resources/views/**'],
+    htmlWhitespaceSensitivity: 'ignore',
   },
   plugins: lazyPlugins(() => [
     laravel({

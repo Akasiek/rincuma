@@ -70,9 +70,7 @@ function updateColor(value: Color) {
         class="mb-1 size-9 shrink-0 rounded-md border border-black/10 bg-(--reka-color-swatch-color)"
       />
       <ColorFieldRoot :model-value="color" :disabled="disabled" class="min-w-0 flex-1" @update:color="updateColor">
-        <label :for="id" class="mb-1 block font-sans text-xs text-light-subtle dark:text-dark-subtle">
-          Hex color
-        </label>
+        <label :for="id" class="mb-1 block font-sans text-xs text-light-subtle dark:text-dark-subtle">Hex color</label>
         <ColorFieldInput
           :id="id"
           class="w-full rounded-md border-2 border-light-highlight-med bg-light-base px-3 py-2 font-sans text-sm dark:border-dark-highlight-med dark:bg-dark-base"
