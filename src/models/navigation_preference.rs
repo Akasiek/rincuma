@@ -1,15 +1,32 @@
 use laravel::db::Json;
 use laravel::model::model;
+use laravel::prelude::*;
 use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
 
-/// Built-in views and their paths, in their default order.
-pub const BUILT_IN_VIEWS: [(&str, &str); 5] = [
-    ("inbox", "/inbox"),
-    ("today", "/today"),
-    ("next-seven-days", "/this-week"),
-    ("next-thirty-days", "/next-30-days"),
-    ("completed", "/completed"),
-];
+/// The built-in views, in their default order.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "kebab-case")]
+pub enum BuiltInView {
+    Inbox,
+    Today,
+    NextSevenDays,
+    NextThirtyDays,
+    Completed,
+}
+
+impl BuiltInView {
+    pub fn path(self) -> &'static str {
+        match self {
+            Self::Inbox => "/inbox",
+            Self::Today => "/today",
+            Self::NextSevenDays => "/this-week",
+            Self::NextThirtyDays => "/next-30-days",
+            Self::Completed => "/completed",
+        }
+    }
+}
 
 /// How a user's navigation looks. Every setting is `None` until the user changes it.
 /// Only the settings are serialized, since the sidebar needs nothing else.
@@ -22,8 +39,8 @@ pub struct NavigationPreference {
     pub projects_open: Option<bool>,
     pub tags_open: Option<bool>,
     pub default_view: Option<String>,
-    pub built_in_view_order: Option<Json<Vec<String>>>,
-    pub hidden_built_in_views: Option<Json<Vec<String>>>,
+    pub built_in_view_order: Option<Json<Vec<BuiltInView>>>,
+    pub hidden_built_in_views: Option<Json<Vec<BuiltInView>>>,
     #[serde(skip)]
     pub created_at: Timestamp,
     #[serde(skip)]
@@ -38,8 +55,8 @@ impl NavigationPreference {
     /// The path of the default view. Project and tag views fall back to Inbox until #16 adds their pages.
     pub fn default_view_path(preferences: Option<&Self>) -> &'static str {
         let view = preferences.and_then(|preferences| preferences.default_view.as_deref());
-        let built_in = BUILT_IN_VIEWS.iter().find(|(name, _)| Some(*name) == view);
+        let built_in = view.and_then(|view| serde_json::from_value::<BuiltInView>(json!(view)).ok());
 
-        built_in.map_or(BUILT_IN_VIEWS[0].1, |(_, path)| path)
+        built_in.unwrap_or(BuiltInView::Inbox).path()
     }
 }

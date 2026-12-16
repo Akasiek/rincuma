@@ -3,7 +3,7 @@ use laravel::model::create;
 use laravel::prelude::*;
 
 use crate::models::User;
-use crate::models::navigation_preference::NavigationPreference;
+use crate::models::navigation_preference::{BuiltInView, NavigationPreference};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -28,20 +28,11 @@ pub struct UpdateDefaultView {
 #[laravel::input]
 #[validate(authenticated)]
 pub struct UpdateBuiltInViews {
-    #[validate(
-        required,
-        min_items(5),
-        max_items(5),
-        distinct,
-        each(one_of("inbox", "today", "next-seven-days", "next-thirty-days", "completed"))
-    )]
-    order: Vec<String>,
+    #[validate(required, min_items(5), max_items(5), distinct)]
+    order: Vec<BuiltInView>,
     #[serde(default)]
-    #[validate(
-        distinct,
-        each(one_of("inbox", "today", "next-seven-days", "next-thirty-days", "completed"))
-    )]
-    hidden: Vec<String>,
+    #[validate(distinct)]
+    hidden: Vec<BuiltInView>,
 }
 
 pub async fn update_section(
