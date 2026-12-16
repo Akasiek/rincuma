@@ -157,7 +157,7 @@ async fn login_is_rate_limited_after_five_failures(app: Application) -> laravel:
 async fn deactivated_users_are_logged_out_on_their_next_request(app: Application) -> laravel::Result<()> {
     let user = User::factory().inactive().create().await?;
 
-    app.get("/projects")
+    app.get("/inbox")
         .acting_as(&user)
         .await
         .assert_redirect_to("/login")

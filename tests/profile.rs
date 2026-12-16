@@ -12,11 +12,11 @@ async fn log_in(app: &Application, email: &str, password: &str) -> TestResponse 
 }
 
 async fn assert_logged_in(app: &Application, device: &TestResponse) {
-    app.get("/projects").with_cookies_from(device).await.assert_ok();
+    app.get("/inbox").with_cookies_from(device).await.assert_ok();
 }
 
 async fn assert_logged_out(app: &Application, device: &TestResponse) {
-    app.get("/projects")
+    app.get("/inbox")
         .with_cookies_from(device)
         .await
         .assert_redirect_to("/login")

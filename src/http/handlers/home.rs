@@ -7,7 +7,7 @@ use crate::models::navigation_preference::NavigationPreference;
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Redirect> {
     let preferences = NavigationPreference::of(user.id).await?;
 
-    Ok(Redirect::to(NavigationPreference::default_view_path(
-        preferences.as_ref(),
-    )))
+    let path = NavigationPreference::default_view_path(preferences.as_ref()).await?;
+
+    Ok(Redirect::to(path))
 }

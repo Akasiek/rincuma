@@ -2,23 +2,30 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { computed } from 'vue';
+import ColorDot from '@/components/dictionary/ColorDot.vue';
 import NavigationCount from '@/components/navigation/NavigationCount.vue';
 import { useSaveNavigation } from '@/composables/useSaveNavigation';
 import IconChevronDown from '~icons/carbon/chevron-down';
 import IconFolder from '~icons/carbon/folder';
+import IconTag from '~icons/carbon/tag';
 
+/** The collapsible Projects or Tags section of the sidebar. */
+const props = defineProps<{ section: 'projects' | 'tags' }>();
 const emit = defineEmits<{ navigate: [] }>();
 const page = usePage();
 const save = useSaveNavigation();
-const projects = computed(() => page.props.navigation?.projects ?? []);
-const open = computed(() => page.props.navigation?.projects_open ?? projects.value.length <= 6);
-const active = computed(() => page.url.startsWith('/projects/'));
+const label = computed(() => (props.section === 'projects' ? 'Projects' : 'Tags'));
+const icon = computed(() => (props.section === 'projects' ? IconFolder : IconTag));
+const items = computed(() => page.props.navigation?.[props.section] ?? []);
+const savedOpen = computed(() => page.props.navigation?.[`${props.section}_open`]);
+const open = computed(() => savedOpen.value ?? items.value.length <= 6);
+const active = computed(() => page.url.startsWith(`/${props.section}/`));
 
 function toggle(value: boolean) {
   save(
     'sections',
-    { section: 'projects', open: value },
-    { projects_open: value },
+    { section: props.section, open: value },
+    { [`${props.section}_open`]: value },
     'Could not save navigation preferences',
   );
 }
@@ -30,8 +37,8 @@ function toggle(value: boolean) {
       :class="{ 'bg-light-highlight-med/50 dark:bg-dark-highlight-med/50': active }"
       class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2.5 text-left font-serif text-sm hover:bg-light-highlight-med dark:hover:bg-dark-highlight-med"
     >
-      <IconFolder class="size-4 shrink-0" aria-hidden="true" />
-      <span class="flex-1">Projects</span>
+      <component :is="icon" class="size-4 shrink-0" aria-hidden="true" />
+      <span class="flex-1">{{ label }}</span>
       <IconChevronDown
         :class="{ '-rotate-90': !open }"
         class="size-4 shrink-0 transition-transform duration-150 ease-(--ease-out-strong) motion-reduce:transition-none"
@@ -39,22 +46,23 @@ function toggle(value: boolean) {
       />
     </CollapsibleTrigger>
     <CollapsibleContent class="section-content overflow-clip [overflow-clip-margin:0.25rem]">
-      <nav v-if="projects.length" aria-label="Projects" class="mt-1 space-y-1 pl-3 font-serif text-sm">
+      <nav v-if="items.length" :aria-label="label" class="mt-1 space-y-1 pl-3 font-serif text-sm">
         <Link
-          v-for="project in projects"
-          :key="project.id"
-          :href="`/projects/${project.id}`"
-          :title="project.name"
-          :class="{ 'bg-light-highlight-med/50 dark:bg-dark-highlight-med/50': page.url === `/projects/${project.id}` }"
+          v-for="item in items"
+          :key="item.id"
+          :href="`/${section}/${item.id}`"
+          :title="item.name"
+          :class="{ 'bg-light-highlight-med/50 dark:bg-dark-highlight-med/50': page.url === `/${section}/${item.id}` }"
+          :aria-current="page.url === `/${section}/${item.id}` ? 'page' : undefined"
           class="flex min-w-0 items-center gap-2.5 rounded-md px-3 py-2.5 hover:bg-light-highlight-med dark:hover:bg-dark-highlight-med"
           @click="emit('navigate')"
         >
-          <span class="size-2.5 shrink-0 rounded-full bg-light-muted dark:bg-dark-muted" aria-hidden="true" />
-          <span class="flex-1 truncate">{{ project.name }}</span>
+          <ColorDot :color="item.color" class="size-2.5" />
+          <span class="flex-1 truncate">{{ item.name }}</span>
           <NavigationCount />
         </Link>
       </nav>
-      <p v-else class="px-6 py-2 font-sans text-xs text-light-subtle dark:text-dark-subtle">No projects</p>
+      <p v-else class="px-6 py-2 font-sans text-xs text-light-subtle dark:text-dark-subtle">No {{ section }}</p>
     </CollapsibleContent>
   </CollapsibleRoot>
 </template>

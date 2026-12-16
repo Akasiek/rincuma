@@ -9,6 +9,8 @@ const props = defineProps<{
   defaultValue?: string;
 }>();
 
+// Optional: forms that read the DOM, like Inertia's `<Form>`, pass `defaultValue` instead.
+const model = defineModel<string>();
 const id = `field-${props.name}`;
 </script>
 
@@ -21,7 +23,8 @@ const id = `field-${props.name}`;
       :type="type ?? 'text'"
       :autocomplete="autocomplete"
       :placeholder="placeholder"
-      :value="defaultValue"
+      :value="model ?? defaultValue"
+      @input="model = ($event.target as HTMLInputElement).value"
       :aria-invalid="error ? true : undefined"
       :aria-describedby="error ? `${id}-error` : undefined"
       class="w-full rounded-md border-2 border-light-highlight-med bg-light-base px-3 py-2.5 font-sans text-sm placeholder:text-light-muted aria-invalid:border-light-love dark:border-dark-highlight-med dark:bg-dark-base dark:placeholder:text-dark-muted dark:aria-invalid:border-dark-love"

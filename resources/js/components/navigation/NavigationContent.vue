@@ -5,7 +5,7 @@ import AppLogo from '@/components/ui/AppLogo.vue';
 import AppScrollArea from '@/components/ui/AppScrollArea.vue';
 import NavigationLinks from '@/components/navigation/NavigationLinks.vue';
 import ProfileMenu from '@/components/navigation/ProfileMenu.vue';
-import ProjectsSection from '@/components/navigation/ProjectsSection.vue';
+import NavigationSection from '@/components/navigation/NavigationSection.vue';
 import { arrangeBuiltInViews } from '@/lib/views';
 import IconSettings from '~icons/carbon/settings';
 
@@ -36,7 +36,10 @@ const personalItems = [{ href: '/settings', icon: IconSettings, label: 'Settings
     <AppScrollArea class="min-h-0 flex-1" label="Navigation">
       <div class="space-y-5 px-3 pb-4">
         <NavigationLinks label="Task navigation" :items="views" @navigate="emit('navigate')" />
-        <ProjectsSection @navigate="emit('navigate')" />
+        <div class="space-y-1">
+          <NavigationSection section="projects" @navigate="emit('navigate')" />
+          <NavigationSection section="tags" @navigate="emit('navigate')" />
+        </div>
       </div>
     </AppScrollArea>
 

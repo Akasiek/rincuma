@@ -1,7 +1,8 @@
 use app::models::User;
 use app::models::navigation_preference::NavigationPreference;
 use app::models::project::Project;
-use laravel::model::create;
+use app::models::tag::Tag;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -38,15 +39,74 @@ async fn users_land_on_their_default_view(app: Application) -> laravel::Result<(
 }
 
 #[laravel::test]
-async fn a_project_default_view_falls_back_to_the_inbox(app: Application) -> laravel::Result<()> {
+async fn users_land_on_a_project_or_tag_default_view(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
-    create!(NavigationPreference {
+    let project = create!(Project {
         user_id: user.id,
-        default_view: Some("project:1".to_owned()),
+        name: "Home"
+    })
+    .await?;
+    let tag = create!(Tag {
+        user_id: user.id,
+        name: "chore"
+    })
+    .await?;
+    let mut preference = create!(NavigationPreference {
+        user_id: user.id,
+        default_view: Some(format!("project:{}", project.id)),
     })
     .await?;
 
-    app.get("/").acting_as(&user).await.assert_redirect_to("/inbox");
+    app.get("/")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to(format!("/projects/{}", project.id));
+
+    update!(preference {
+        default_view: Some(format!("tag:{}", tag.id))
+    })
+    .await?;
+    app.get("/")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to(format!("/tags/{}", tag.id));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn missing_foreign_or_archived_default_views_fall_back_to_the_inbox(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let other = User::factory().create().await?;
+    let archived = create!(Project {
+        user_id: user.id,
+        name: "Home",
+        archived_at: laravel::now()
+    })
+    .await?;
+    let foreign = create!(Tag {
+        user_id: other.id,
+        name: "chore"
+    })
+    .await?;
+    let mut preference = create!(NavigationPreference {
+        user_id: user.id,
+        default_view: Some("project:999999".to_owned()),
+    })
+    .await?;
+
+    for view in [
+        format!("project:{}", archived.id),
+        format!("tag:{}", foreign.id),
+        "project:999999".to_owned(),
+    ] {
+        update!(preference {
+            default_view: Some(view)
+        })
+        .await?;
+
+        app.get("/").acting_as(&user).await.assert_redirect_to("/inbox");
+    }
 
     Ok(())
 }
@@ -77,13 +137,14 @@ async fn users_see_the_built_in_views_and_settings(app: Application) -> laravel:
         .await
         .assert_ok()
         .assert_inertia()
-        .component("settings/Show");
+        .component("settings/Show")
+        .equals("tab", "navigation");
 
     Ok(())
 }
 
 #[laravel::test]
-async fn the_sidebar_gets_the_users_preferences_and_projects(app: Application) -> laravel::Result<()> {
+async fn the_sidebar_gets_the_users_preferences_open_projects_and_tags(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let other = User::factory().create().await?;
     create!(Project {
@@ -99,6 +160,18 @@ async fn the_sidebar_gets_the_users_preferences_and_projects(app: Application) -
     create!(Project {
         user_id: other.id,
         name: "Garden"
+    })
+    .await?;
+    create!(Project {
+        user_id: user.id,
+        name: "Archive",
+        archived_at: laravel::now()
+    })
+    .await?;
+    create!(Tag {
+        user_id: user.id,
+        name: "chore",
+        color: "#56949f"
     })
     .await?;
 
@@ -131,7 +204,10 @@ async fn the_sidebar_gets_the_users_preferences_and_projects(app: Application) -
         .equals("navigation.hidden_built_in_views", json!(["completed"]))
         .has_count("navigation.projects", 2)
         .equals("navigation.projects.0.name", "Home")
-        .equals("navigation.projects.1.name", "Work");
+        .equals("navigation.projects.1.name", "Work")
+        .has_count("navigation.tags", 1)
+        .equals("navigation.tags.0.name", "chore")
+        .equals("navigation.tags.0.color", "#56949f");
 
     Ok(())
 }

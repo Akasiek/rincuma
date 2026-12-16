@@ -2,87 +2,95 @@ use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::validation::invalid;
 
+use crate::http::unique_name;
 use crate::models::User;
 use crate::models::project::{Project, ProjectPolicy};
 
-#[laravel::input]
-#[validate(authenticated, form = "create_project")]
-pub struct StoreProject {
+const NAME_TAKEN: &str = "A project with this name already exists.";
+
+#[laravel::input(fills = Project)]
+#[validate(authenticated)]
+pub struct SaveProject {
     #[validate(required, max_length(255))]
     name: String,
+    description: Option<String>,
+    #[validate(regex(r"\A#[0-9a-fA-F]{6}\z"))]
+    color: Option<String>,
 }
 
 #[laravel::input]
-#[validate(authorize(ProjectPolicy::update, route("project")))]
-pub struct UpdateProject {
-    #[validate(required, max_length(255))]
-    name: String,
+#[validate(authenticated)]
+pub struct UpdateArchived {
+    #[validate(required)]
+    archived: bool,
 }
 
-pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    let projects = Project::query()
-        .filter(Project::user_id.eq(user.id))
-        .order_by(Project::name)
-        .get()
-        .await?;
+pub async fn show(Authenticated(user): Authenticated<User>, project: Project) -> laravel::Result<Page> {
+    user.authorize(ProjectPolicy::manage, &project).await?;
 
-    Ok(inertia::render("projects/Index", props! { projects => projects }))
+    Ok(inertia::render("projects/Show", props! { project => project }))
 }
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,
-    Valid(input): Valid<StoreProject>,
+    Valid(input): Valid<SaveProject>,
 ) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
-        ensure_name_available(&user, &input.name, None).await?;
+        let projects = Project::query().filter(Project::user_id.eq(user.id));
+        unique_name::ensure_available(&user, projects, &input.name, NAME_TAKEN).await?;
         create!(Project {
             user_id: user.id,
-            name: &input.name
+            ..&input
         })
         .await
     })
     .await?;
+    inertia::flash("toast", format!("Project “{}” created.", input.name))?;
 
-    Ok(redirect!(index))
+    Ok(Redirect::back())
 }
 
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut project: Project,
-    Valid(input): Valid<UpdateProject>,
+    Valid(input): Valid<SaveProject>,
 ) -> laravel::Result<Redirect> {
+    user.authorize(ProjectPolicy::manage, &project).await?;
     db::transaction(async |_| {
-        ensure_name_available(&user, &input.name, Some(project.id)).await?;
-        update!(project { name: &input.name }).await
+        let other_projects = Project::query()
+            .filter(Project::user_id.eq(user.id))
+            .filter(Project::id.ne(project.id));
+        unique_name::ensure_available(&user, other_projects, &input.name, NAME_TAKEN).await?;
+        update!(project { ..&input }).await
     })
     .await?;
+    inertia::flash("toast", format!("Project “{}” updated.", project.name))?;
 
-    Ok(redirect!(index))
+    Ok(Redirect::back())
 }
 
-/// Locks the owner's row first, so two requests can't both see a free name and save it.
-async fn ensure_name_available(user: &User, name: &str, except_id: Option<u64>) -> laravel::Result<()> {
-    User::query()
-        .filter(User::id.eq(user.id))
-        .lock_for_update()
-        .first()
-        .await?;
+pub async fn update_archived(
+    Authenticated(user): Authenticated<User>,
+    mut project: Project,
+    Valid(input): Valid<UpdateArchived>,
+) -> laravel::Result<Redirect> {
+    user.authorize(ProjectPolicy::manage, &project).await?;
+    update!(project {
+        archived_at: input.archived.then(laravel::now)
+    })
+    .await?;
+    let change = if input.archived { "archived" } else { "unarchived" };
+    inertia::flash("toast", format!("Project “{}” {change}.", project.name))?;
 
-    let mut same_name = Project::query()
-        .filter(Project::user_id.eq(user.id))
-        .filter(db::raw!("lower(btrim(name)) = lower(btrim({name}))"));
+    Ok(Redirect::back())
+}
 
-    if let Some(id) = except_id {
-        same_name = same_name.filter(Project::id.ne(id));
-    }
+pub async fn destroy(Authenticated(user): Authenticated<User>, project: Project) -> laravel::Result<Redirect> {
+    user.authorize(ProjectPolicy::manage, &project).await?;
+    let message = format!("Project “{}” deleted.", project.name);
+    project.delete().await?;
+    inertia::flash("toast", message)?;
 
-    let taken = same_name.exists().await?;
-
-    if taken {
-        invalid!(name => "A project with this name already exists.");
-    }
-
-    Ok(())
+    Ok(Redirect::back())
 }

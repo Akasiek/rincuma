@@ -12,7 +12,7 @@ export type BuiltInView = {
   icon: Component;
 };
 
-/** In their default order. The values match `BUILT_IN_VIEWS` in src/models/navigation_preference.rs. */
+/** In their default order. The values match `BuiltInView` in src/models/navigation_preference.rs. */
 export const builtInViews: BuiltInView[] = [
   { value: 'inbox', href: '/inbox', label: 'Inbox', icon: IconTask },
   { value: 'today', href: '/today', label: 'Today', icon: IconSun },

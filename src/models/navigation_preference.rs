@@ -5,6 +5,9 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use crate::models::project::Project;
+use crate::models::tag::Tag;
+
 /// The built-in views, in their default order.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "kebab-case")]
@@ -52,11 +55,43 @@ impl NavigationPreference {
         Self::query().filter(Self::user_id.eq(user_id)).first().await
     }
 
-    /// The path of the default view. Project and tag views fall back to Inbox until #16 adds their pages.
-    pub fn default_view_path(preferences: Option<&Self>) -> &'static str {
-        let view = preferences.and_then(|preferences| preferences.default_view.as_deref());
-        let built_in = view.and_then(|view| serde_json::from_value::<BuiltInView>(json!(view)).ok());
+    /// The path of the default view, or Inbox when that view no longer exists or is archived.
+    pub async fn default_view_path(preferences: Option<&Self>) -> laravel::Result<String> {
+        let inbox = BuiltInView::Inbox.path().to_owned();
+        let Some(preferences) = preferences else {
+            return Ok(inbox);
+        };
+        let view = preferences.default_view.as_deref().unwrap_or_default();
+        let path = match view.split_once(':') {
+            Some(("project", id)) => project_path(preferences.user_id, id).await?,
+            Some(("tag", id)) => tag_path(preferences.user_id, id).await?,
+            _ => built_in_path(view),
+        };
 
-        built_in.unwrap_or(BuiltInView::Inbox).path()
+        Ok(path.unwrap_or(inbox))
     }
+}
+
+fn built_in_path(view: &str) -> Option<String> {
+    let built_in = serde_json::from_value::<BuiltInView>(json!(view)).ok();
+
+    built_in.map(|view| view.path().to_owned())
+}
+
+async fn project_path(user_id: u64, id: &str) -> laravel::Result<Option<String>> {
+    let Ok(id) = id.parse() else {
+        return Ok(None);
+    };
+    let path = format!("/projects/{id}");
+
+    Ok(Project::is_open(user_id, id).await?.then_some(path))
+}
+
+async fn tag_path(user_id: u64, id: &str) -> laravel::Result<Option<String>> {
+    let Ok(id) = id.parse() else {
+        return Ok(None);
+    };
+    let path = format!("/tags/{id}");
+
+    Ok(Tag::is_owned(user_id, id).await?.then_some(path))
 }

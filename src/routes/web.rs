@@ -1,7 +1,7 @@
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
-use crate::http::handlers::{home, navigation_preferences, projects, settings, views};
+use crate::http::handlers::{home, navigation_preferences, projects, settings, tags, views};
 use crate::routes::auth;
 
 pub fn routes(route: &mut Router) {
@@ -16,7 +16,9 @@ pub fn routes(route: &mut Router) {
         route.get("/next-30-days", views::next_thirty_days);
         route.get("/completed", views::completed);
 
-        route.get("/settings", settings::show);
+        route.get("/settings", settings::navigation);
+        route.get("/settings/projects", settings::projects);
+        route.get("/settings/tags", settings::tags);
         route.put(
             "/preferences/navigation/sections",
             navigation_preferences::update_section,
@@ -30,9 +32,16 @@ pub fn routes(route: &mut Router) {
             navigation_preferences::update_built_in_views,
         );
 
-        route.get("/projects", projects::index);
         route.post("/projects", projects::store);
+        route.get("/projects/{project}", projects::show);
         route.put("/projects/{project}", projects::update);
+        route.delete("/projects/{project}", projects::destroy);
+        route.put("/projects/{project}/archived", projects::update_archived);
+
+        route.post("/tags", tags::store);
+        route.get("/tags/{tag}", tags::show);
+        route.put("/tags/{tag}", tags::update);
+        route.delete("/tags/{tag}", tags::destroy);
     });
 
     route.fallback(async || laravel::abort(404));

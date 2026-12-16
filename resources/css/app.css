@@ -76,6 +76,110 @@
 }
 
 /* Reduced-motion stand-ins for Reka open/close animations: keep the fade, drop the movement. */
+@layer components {
+  .description-content {
+    @apply outline-offset-2;
+
+    /* Spacing in em keeps the card (14px) and the editor (16px) in proportion. */
+    & > * + * {
+      margin-top: 0.5em;
+    }
+
+    & > :is(ul, ol, pre, blockquote) + *,
+    & > * + :is(ul, ol, pre, blockquote) {
+      margin-top: 0.85em;
+    }
+
+    /* Blank lines typed in the editor would leave gaps in the compact card view. */
+    &[contenteditable='false'] p:has(> br.ProseMirror-trailingBreak:only-child) {
+      display: none;
+    }
+
+    ul,
+    ol {
+      @apply space-y-1 pl-6;
+    }
+
+    li > :is(ul, ol) {
+      @apply mt-1;
+    }
+
+    li::marker {
+      @apply text-light-muted dark:text-dark-muted;
+    }
+
+    ul {
+      @apply list-disc;
+    }
+
+    ol {
+      @apply list-decimal;
+    }
+
+    a {
+      @apply text-light-pine underline decoration-light-pine/40 underline-offset-3 transition-[text-decoration-color] duration-150 hover:decoration-current dark:text-dark-foam dark:decoration-dark-foam/40;
+    }
+
+    code {
+      @apply rounded-[0.3rem] bg-light-highlight-med/60 px-[0.3em] py-[0.1em] font-mono text-[0.85em] text-light-love dark:bg-dark-highlight-med/60 dark:text-dark-rose;
+    }
+
+    pre {
+      @apply overflow-x-auto rounded-lg border border-light-highlight-med bg-light-highlight-low px-3.5 py-3 font-mono text-[0.8125em] leading-relaxed dark:border-dark-highlight-med dark:bg-dark-surface;
+
+      code {
+        @apply bg-transparent p-0 text-[1em] text-inherit;
+      }
+    }
+
+    blockquote {
+      @apply border-l-[3px] border-light-iris/50 pl-3.5 text-light-subtle italic dark:border-dark-iris/50 dark:text-dark-subtle;
+    }
+
+    ul[data-type='taskList'] {
+      @apply list-none pl-0;
+
+      li {
+        @apply flex items-start gap-2.5;
+      }
+
+      /* Centers the 1rem checkbox on the first line at any font size. */
+      li > label {
+        @apply mt-[calc((1lh-1rem)/2)] flex shrink-0;
+      }
+
+      li > div {
+        @apply min-w-0 flex-1;
+      }
+
+      li[data-checked='true'] > div {
+        @apply text-light-muted line-through dark:text-dark-muted;
+      }
+
+      input[type='checkbox'] {
+        @apply grid size-4 cursor-pointer appearance-none place-content-center rounded-[0.3rem] border-2 border-light-muted transition-[background-color,border-color,scale] duration-150 ease-(--ease-out-strong) active:scale-95 motion-reduce:active:scale-100 dark:border-dark-muted;
+      }
+
+      input[type='checkbox']::after {
+        @apply h-1.5 w-2.5 -translate-y-px -rotate-45 border-b-2 border-l-2 border-light-base opacity-0 transition-opacity duration-150 content-[''] dark:border-dark-base;
+      }
+
+      input[type='checkbox']:checked {
+        @apply border-light-pine bg-light-pine dark:border-dark-pine dark:bg-dark-pine;
+      }
+
+      input[type='checkbox']:checked::after {
+        @apply opacity-100;
+      }
+    }
+
+    p.is-editor-empty:first-child::before {
+      @apply pointer-events-none float-left h-0 text-light-muted dark:text-dark-muted;
+      content: attr(data-placeholder);
+    }
+  }
+}
+
 @keyframes motion-fade-in {
   from {
     opacity: 0;

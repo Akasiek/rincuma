@@ -42,7 +42,7 @@ This prototype checks whether Rincuma could move from Axum, Toasty and Nuxt to L
 ## Verified
 
 - `laravel migrate` ran all 4 migrations on the compose Postgres.
-- `cargo test`: 39 passed, 0 failed (accounts and auth from #14 and the app shell from #15 included). The whole suite runs in well under a second.
+- `cargo test`: 51 passed, 0 failed (accounts and auth from #14, the app shell from #15, and projects and tags from #16 included). The whole suite runs in well under a second.
 - Test note: errors of a named form are checked with `assert_invalid_in("create_project", &["name"])`, not `assert_redirect_back_with_errors`. The failure message said exactly that.
 
 ## Not verified yet

@@ -5,7 +5,7 @@ import { useTemplateRef } from 'vue';
 import FormField from '@/components/ui/FormField.vue';
 import PageHeading from '@/components/layout/PageHeading.vue';
 import ProfileSection from '@/components/profile/ProfileSection.vue';
-import UnsavedChangesDialog from '@/components/profile/UnsavedChangesDialog.vue';
+import UnsavedChangesDialog from '@/components/ui/UnsavedChangesDialog.vue';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
 
 const page = usePage();

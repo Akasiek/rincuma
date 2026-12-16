@@ -5,4 +5,5 @@ pub mod projects;
 pub mod registrations;
 pub mod sessions;
 pub mod settings;
+pub mod tags;
 pub mod views;

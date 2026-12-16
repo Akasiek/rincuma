@@ -1,18 +1,37 @@
 <script setup lang="ts">
+import { router } from '@inertiajs/vue3';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
+import DictionaryPanel from '@/components/dictionary/DictionaryPanel.vue';
 import BuiltInViewList from '@/components/settings/BuiltInViewList.vue';
 import DefaultViewSelect from '@/components/settings/DefaultViewSelect.vue';
 import PageHeading from '@/components/layout/PageHeading.vue';
+import type { Project, Tag } from '@/types/dictionary';
+import IconFolder from '~icons/carbon/folder';
 import IconMenu from '~icons/carbon/menu';
+import IconTag from '~icons/carbon/tag';
 
-// #16 adds the Projects and Tags tabs, #20 the Notifications tab.
-const tabs = [{ value: 'navigation', label: 'Navigation', icon: IconMenu }];
+/** Each tab has its own address, so a save's redirect back keeps it open. */
+defineProps<{ tab: string; projects?: Project[]; tags?: Tag[] }>();
+// #20 adds the Notifications tab.
+const tabs = [
+  { value: 'navigation', href: '/settings', label: 'Navigation', icon: IconMenu },
+  { value: 'projects', href: '/settings/projects', label: 'Projects', icon: IconFolder },
+  { value: 'tags', href: '/settings/tags', label: 'Tags', icon: IconTag },
+];
+
+function open(value: unknown) {
+  const tab = tabs.find((item) => item.value === value);
+
+  if (tab) {
+    router.visit(tab.href, { preserveScroll: true });
+  }
+}
 </script>
 
 <template>
   <PageHeading title="Settings" />
 
-  <TabsRoot :default-value="tabs[0]!.value">
+  <TabsRoot :model-value="tab" @update:model-value="open">
     <TabsList
       aria-label="Settings categories"
       class="mb-8 flex flex-wrap gap-x-6 gap-y-3 border-b border-light-highlight-med dark:border-dark-highlight-med"
@@ -42,6 +61,14 @@ const tabs = [{ value: 'navigation', label: 'Navigation', icon: IconMenu }];
           <BuiltInViewList class="pt-8" />
         </div>
       </section>
+    </TabsContent>
+
+    <TabsContent value="projects">
+      <DictionaryPanel kind="project" :records="projects ?? []" />
+    </TabsContent>
+
+    <TabsContent value="tags">
+      <DictionaryPanel kind="tag" :records="tags ?? []" />
     </TabsContent>
   </TabsRoot>
 </template>

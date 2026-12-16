@@ -7,6 +7,7 @@ use crate::config::accounts::Accounts;
 use crate::models::User;
 use crate::models::navigation_preference::NavigationPreference;
 use crate::models::project::Project;
+use crate::models::tag::Tag;
 
 pub struct HandleInertiaRequests;
 
@@ -36,26 +37,41 @@ impl inertia::Middleware for HandleInertiaRequests {
     }
 }
 
-/// What the sidebar shows: the user's navigation preferences and projects.
+/// What the sidebar shows: the user's navigation preferences, open projects and tags.
 #[derive(Serialize)]
 struct Navigation {
     /// Flattened into the settings, which are all missing until the user saves one.
     #[serde(flatten)]
     preferences: Option<NavigationPreference>,
     projects: Vec<Value>,
+    tags: Vec<Value>,
 }
 
 async fn navigation(user: &User) -> laravel::Result<Value> {
     let preferences = NavigationPreference::of(user.id).await?;
     let projects = Project::query()
         .filter(Project::user_id.eq(user.id))
+        .filter(Project::archived_at.is_null())
         .order_by(Project::name)
         .get()
         .await?;
-    let projects: Vec<Value> = projects
+    let tags = Tag::query()
+        .filter(Tag::user_id.eq(user.id))
+        .order_by(Tag::name)
+        .get()
+        .await?;
+    let projects = projects
         .iter()
-        .map(|project| json!({ "id": project.id, "name": project.name }))
+        .map(|project| json!({ "id": project.id, "name": project.name, "color": project.color }))
+        .collect();
+    let tags = tags
+        .iter()
+        .map(|tag| json!({ "id": tag.id, "name": tag.name, "color": tag.color }))
         .collect();
 
-    Ok(json!(Navigation { preferences, projects }))
+    Ok(json!(Navigation {
+        preferences,
+        projects,
+        tags
+    }))
 }

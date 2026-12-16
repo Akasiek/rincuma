@@ -11,7 +11,12 @@ import {
 } from 'reka-ui';
 import AppButton from '@/components/ui/AppButton.vue';
 
-defineProps<{ open: boolean }>();
+const { description = 'Your profile has changes that are not saved yet.', leaveLabel = 'Discard and leave' } =
+  defineProps<{
+    open: boolean;
+    description?: string;
+    leaveLabel?: string;
+  }>();
 defineEmits<{ stay: []; leave: [] }>();
 </script>
 
@@ -24,16 +29,16 @@ defineEmits<{ stay: []; leave: [] }>();
         @escape-key-down="$emit('stay')"
       >
         <AlertDialogTitle class="text-lg font-bold">Discard unsaved changes?</AlertDialogTitle>
-        <AlertDialogDescription class="text-sm"
-          >Your profile has changes that are not saved yet.</AlertDialogDescription
-        >
+        <AlertDialogDescription class="text-sm">{{ description }}</AlertDialogDescription>
         <div class="flex justify-end gap-2">
-          <AlertDialogCancel as-child><AppButton size="sm" @click="$emit('stay')">Stay</AppButton></AlertDialogCancel>
-          <AlertDialogAction as-child
-            ><AppButton variant="danger" size="sm" @click="$emit('leave')"
-              >Discard and leave</AppButton
-            ></AlertDialogAction
-          >
+          <AlertDialogCancel as-child>
+            <AppButton size="sm" @click="$emit('stay')">Stay</AppButton>
+          </AlertDialogCancel>
+          <AlertDialogAction as-child>
+            <AppButton variant="danger" size="sm" @click="$emit('leave')">
+              {{ leaveLabel }}
+            </AppButton>
+          </AlertDialogAction>
         </div>
       </AlertDialogContent>
     </AlertDialogPortal>
