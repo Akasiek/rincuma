@@ -21,6 +21,10 @@ const actionClass =
   'flex min-h-9 min-w-9 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 font-sans text-xs text-light-subtle transition-colors hover:bg-light-highlight-med hover:text-light-text dark:text-dark-subtle dark:hover:bg-dark-highlight-med dark:hover:text-dark-text';
 const project = computed(() => ('archived_at' in props.record ? props.record : null));
 const preview = computed(() => descriptionPreview(project.value?.description ?? null));
+const taskCount = computed(() => {
+  const count = props.record.tasks_count ?? 0;
+  return `${count} ${count === 1 ? 'task' : 'tasks'}`;
+});
 const archiveLabel = computed(() => (project.value?.archived_at ? 'Unarchive' : 'Archive'));
 </script>
 
@@ -50,7 +54,9 @@ const archiveLabel = computed(() => (project.value?.archived_at ? 'Unarchive' : 
         >
           {{ record.name }}
         </button>
-        <!-- #17 adds the task count here. -->
+        <AppBadge size="sm" class="tabular-nums" :title="`Tasks that aren't deleted`">
+          {{ taskCount }}
+        </AppBadge>
         <AppBadge v-if="project?.archived_at" size="sm">Archived</AppBadge>
       </div>
       <p

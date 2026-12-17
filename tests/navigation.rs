@@ -194,20 +194,20 @@ async fn the_sidebar_gets_the_users_preferences_open_projects_and_tags(app: Appl
         .acting_as(&user)
         .await
         .assert_inertia()
-        .equals("navigation.projects_open", false)
-        .equals("navigation.tags_open", json!(null))
-        .equals("navigation.default_view", json!(null))
+        .equals("sidebar.projects_open", false)
+        .equals("sidebar.tags_open", json!(null))
+        .equals("sidebar.default_view", json!(null))
         .equals(
-            "navigation.built_in_view_order",
+            "sidebar.built_in_view_order",
             json!(["today", "inbox", "next-seven-days", "next-thirty-days", "completed"]),
         )
-        .equals("navigation.hidden_built_in_views", json!(["completed"]))
-        .has_count("navigation.projects", 2)
-        .equals("navigation.projects.0.name", "Home")
-        .equals("navigation.projects.1.name", "Work")
-        .has_count("navigation.tags", 1)
-        .equals("navigation.tags.0.name", "chore")
-        .equals("navigation.tags.0.color", "#56949f");
+        .equals("sidebar.hidden_built_in_views", json!(["completed"]))
+        .has_count("sidebar.projects", 2)
+        .equals("sidebar.projects.0.name", "Home")
+        .equals("sidebar.projects.1.name", "Work")
+        .has_count("sidebar.tags", 1)
+        .equals("sidebar.tags.0.name", "chore")
+        .equals("sidebar.tags.0.color", "#56949f");
 
     Ok(())
 }

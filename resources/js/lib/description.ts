@@ -1,3 +1,4 @@
+import type { Node } from '@tiptap/pm/model';
 import type { Extensions } from '@tiptap/vue-3';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Placeholder } from '@tiptap/extensions';
@@ -6,6 +7,8 @@ import StarterKit from '@tiptap/starter-kit';
 
 const linkProtocols = ['http:', 'https:', 'mailto:'];
 const schemePattern = /^[a-z][a-z\d+.-]*:/i;
+const fencePattern = /^\s*(```|~~~)/;
+const checklistItemPattern = /^\s*[-*+] \[([ xX])\](?:\s|$)/;
 
 export function isAllowedLink(url: string | undefined) {
   const parsed = url && URL.canParse(url) ? new URL(url) : null;
@@ -18,8 +21,11 @@ export function normalizeLink(url: string) {
   return schemePattern.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
 
-/** The editor setup of project descriptions, which #17 reuses for task descriptions. */
-export function descriptionExtensions(placeholder?: string): Extensions {
+/** The editor setup of project and task descriptions. `onReadOnlyChecked` lets a read-only checklist be ticked. */
+export function descriptionExtensions(
+  placeholder?: string,
+  onReadOnlyChecked?: (node: Node, checked: boolean) => boolean,
+): Extensions {
   const extensions: Extensions = [
     StarterKit.configure({
       heading: false,
@@ -35,7 +41,7 @@ export function descriptionExtensions(placeholder?: string): Extensions {
       },
     }),
     TaskList,
-    TaskItem.configure({ nested: false }),
+    TaskItem.configure({ nested: false, onReadOnlyChecked }),
     Markdown.configure({ markedOptions: { gfm: true, breaks: true } }),
   ];
 
@@ -51,4 +57,24 @@ export function descriptionPreview(markdown: string | null) {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*_~`\\]/g, '')
     .trim();
+}
+
+/** Checked state of every checklist item in the description, skipping fenced code blocks. */
+function checklistStates(markdown: string) {
+  let inFence = false;
+
+  return markdown.split('\n').flatMap((line) => {
+    if (fencePattern.test(line)) {
+      inFence = !inFence;
+      return [];
+    }
+    const match = inFence ? null : line.match(checklistItemPattern);
+    return match ? [match[1] !== ' '] : [];
+  });
+}
+
+export function checklistProgress(markdown: string | null) {
+  const states = checklistStates(markdown ?? '');
+  const done = states.filter(Boolean).length;
+  return states.length ? { done, total: states.length } : null;
 }

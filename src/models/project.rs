@@ -1,8 +1,10 @@
 use laravel::auth::{Access, policy};
-use laravel::model::model;
+use laravel::db::Builder;
+use laravel::model::{HasMany, Relation, model};
 use laravel::time::Timestamp;
 
 use crate::models::User;
+use crate::models::task::Task;
 
 #[model]
 pub struct Project {
@@ -15,14 +17,27 @@ pub struct Project {
     pub archived_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[has_many]
+    pub tasks: HasMany<Task>,
 }
 
 impl Project {
+    pub fn owned_by(user_id: u64) -> Builder<Self> {
+        Self::query().filter(Self::user_id.eq(user_id))
+    }
+
+    /// The projects of `user_id` by name, each counting the tasks that `counted` keeps.
+    pub fn listed(user_id: u64, counted: fn(Builder<Task>) -> Builder<Task>) -> Builder<Self> {
+        Self::owned_by(user_id)
+            .with_count(Self::tasks.query(counted))
+            .order_by(Self::name)
+    }
+
     /// Whether `user_id` has a project `id` that isn't archived.
     pub async fn is_open(user_id: u64, id: u64) -> laravel::Result<bool> {
-        Self::query()
+        Self::owned_by(user_id)
             .filter(Self::id.eq(id))
-            .filter(Self::user_id.eq(user_id))
             .filter(Self::archived_at.is_null())
             .exists()
             .await

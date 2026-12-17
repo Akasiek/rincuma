@@ -1,7 +1,7 @@
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
-use crate::http::handlers::{home, navigation_preferences, projects, settings, tags, views};
+use crate::http::handlers::{home, navigation_preferences, projects, settings, tags, tasks, views};
 use crate::routes::auth;
 
 pub fn routes(route: &mut Router) {
@@ -42,6 +42,14 @@ pub fn routes(route: &mut Router) {
         route.get("/tags/{tag}", tags::show);
         route.put("/tags/{tag}", tags::update);
         route.delete("/tags/{tag}", tags::destroy);
+
+        route.post("/tasks", tasks::store);
+        route.put("/tasks/{task}", tasks::update);
+        route.delete("/tasks/{task}", tasks::destroy);
+        route.put("/tasks/{task}/description", tasks::update_description);
+        route.post("/tasks/{task}/complete", tasks::complete);
+        route.delete("/tasks/{task}/complete", tasks::reopen);
+        route.post("/tasks/{task}/restore", tasks::restore);
     });
 
     route.fallback(async || laravel::abort(404));

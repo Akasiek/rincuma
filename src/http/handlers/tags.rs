@@ -3,9 +3,11 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
+use crate::http::handlers::tasks::{self, Editor};
 use crate::http::unique_name;
 use crate::models::User;
 use crate::models::tag::{Tag, TagPolicy};
+use crate::models::task::Task;
 
 const NAME_TAKEN: &str = "A tag with this name already exists.";
 
@@ -18,10 +20,22 @@ pub struct SaveTag {
     color: Option<String>,
 }
 
-pub async fn show(Authenticated(user): Authenticated<User>, tag: Tag) -> laravel::Result<Page> {
+pub async fn show(
+    Authenticated(user): Authenticated<User>,
+    tag: Tag,
+    Query(editor): Query<Editor>,
+) -> laravel::Result<Page> {
     user.authorize(TagPolicy::manage, &tag).await?;
+    let tasks = Task::cards(tag.tasks().query()).get().await?;
 
-    Ok(inertia::render("tags/Show", props! { tag => tag }))
+    Ok(inertia::render(
+        "tags/Show",
+        props! {
+            tag => tag,
+            tasks => tasks,
+            task => inertia::lazy(async move || tasks::editing(&user, editor.task).await),
+        },
+    ))
 }
 
 pub async fn store(
@@ -29,7 +43,7 @@ pub async fn store(
     Valid(input): Valid<SaveTag>,
 ) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
-        let tags = Tag::query().filter(Tag::user_id.eq(user.id));
+        let tags = Tag::owned_by(user.id);
         unique_name::ensure_available(&user, tags, &input.name, NAME_TAKEN).await?;
         create!(Tag {
             user_id: user.id,
@@ -50,7 +64,7 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     user.authorize(TagPolicy::manage, &tag).await?;
     db::transaction(async |_| {
-        let other_tags = Tag::query().filter(Tag::user_id.eq(user.id)).filter(Tag::id.ne(tag.id));
+        let other_tags = Tag::owned_by(user.id).filter(Tag::id.ne(tag.id));
         unique_name::ensure_available(&user, other_tags, &input.name, NAME_TAKEN).await?;
         update!(tag { ..&input }).await
     })
@@ -60,7 +74,7 @@ pub async fn update(
     Ok(Redirect::back())
 }
 
-/// #17 removes the tag's task links through the foreign key.
+/// The `task_tags` foreign key removes the tag's task links.
 pub async fn destroy(Authenticated(user): Authenticated<User>, tag: Tag) -> laravel::Result<Redirect> {
     user.authorize(TagPolicy::manage, &tag).await?;
     let message = format!("Tag “{}” deleted.", tag.name);

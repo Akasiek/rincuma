@@ -1,9 +1,12 @@
-import type { FormComponentRef, PendingVisit } from '@inertiajs/core';
+import type { PendingVisit } from '@inertiajs/core';
 import { router } from '@inertiajs/vue3';
 import { nextTick, onBeforeUnmount, ref, type Ref } from 'vue';
 
+/** What the guard reads from an Inertia `<Form>` ref or a `useForm` form. */
+type GuardedForm = { isDirty: boolean; processing: boolean };
+
 /** Holds back navigation away from the page while any form is dirty or saving. */
-export function useUnsavedChangesGuard(forms: Ref<FormComponentRef | null>[], savePath: string) {
+export function useUnsavedChangesGuard(forms: Readonly<Ref<GuardedForm | null>>[], savePath: string) {
   const confirming = ref(false);
   let blockedVisit: PendingVisit | null = null;
   let leaving = false;

@@ -16,8 +16,8 @@ const page = usePage();
 const save = useSaveNavigation();
 const label = computed(() => (props.section === 'projects' ? 'Projects' : 'Tags'));
 const icon = computed(() => (props.section === 'projects' ? IconFolder : IconTag));
-const items = computed(() => page.props.navigation?.[props.section] ?? []);
-const savedOpen = computed(() => page.props.navigation?.[`${props.section}_open`]);
+const items = computed(() => page.props.sidebar?.[props.section] ?? []);
+const savedOpen = computed(() => page.props.sidebar?.[`${props.section}_open`]);
 const open = computed(() => savedOpen.value ?? items.value.length <= 6);
 const active = computed(() => page.url.startsWith(`/${props.section}/`));
 
@@ -59,7 +59,7 @@ function toggle(value: boolean) {
         >
           <ColorDot :color="item.color" class="size-2.5" />
           <span class="flex-1 truncate">{{ item.name }}</span>
-          <NavigationCount />
+          <NavigationCount :count="item.count" />
         </Link>
       </nav>
       <p v-else class="px-6 py-2 font-sans text-xs text-light-subtle dark:text-dark-subtle">No {{ section }}</p>

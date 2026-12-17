@@ -4,6 +4,8 @@ import AppContent from '@/components/layout/AppContent.vue';
 import DesktopSidebar from '@/components/navigation/DesktopSidebar.vue';
 import MobileTopBar from '@/components/navigation/MobileTopBar.vue';
 import Toasts from '@/components/layout/Toasts.vue';
+import TaskEditor from '@/components/task/TaskEditor.vue';
+import TaskLauncher from '@/components/task/TaskLauncher.vue';
 </script>
 
 <template>
@@ -17,6 +19,8 @@ import Toasts from '@/components/layout/Toasts.vue';
         <slot />
       </AppContent>
     </div>
+    <TaskLauncher />
+    <TaskEditor />
     <Toasts />
   </ToastProvider>
 </template>

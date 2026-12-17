@@ -15,8 +15,8 @@ const page = usePage();
 const save = useSaveNavigation();
 const items = computed(() =>
   arrangeBuiltInViews(
-    page.props.navigation?.built_in_view_order ?? null,
-    page.props.navigation?.hidden_built_in_views ?? null,
+    page.props.sidebar?.built_in_view_order ?? null,
+    page.props.sidebar?.hidden_built_in_views ?? null,
   ),
 );
 const lastIndex = computed(() => items.value.length - 1);

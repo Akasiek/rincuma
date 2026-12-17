@@ -8,20 +8,20 @@ import AppSelect from '@/components/ui/AppSelect.vue';
 const page = usePage();
 const save = useSaveNavigation();
 const options = computed(() => {
-  const navigation = page.props.navigation;
-  const projects = (navigation?.projects ?? []).map((project) => ({
+  const sidebar = page.props.sidebar;
+  const projects = (sidebar?.projects ?? []).map((project) => ({
     value: `project:${project.id}`,
     label: project.name,
     group: 'Projects',
   }));
-  const tags = (navigation?.tags ?? []).map((tag) => ({ value: `tag:${tag.id}`, label: tag.name, group: 'Tags' }));
+  const tags = (sidebar?.tags ?? []).map((tag) => ({ value: `tag:${tag.id}`, label: tag.name, group: 'Tags' }));
   const views = builtInViews.map(({ value, label }) => ({ value, label, group: 'Built-in views' }));
 
   return [...views, ...projects, ...tags];
 });
 // A deleted or archived project, or a deleted tag, falls back to Inbox like the server does.
 const defaultView = computed(() => {
-  const saved = page.props.navigation?.default_view;
+  const saved = page.props.sidebar?.default_view;
   return options.value.find((option) => option.value === saved)?.value ?? builtInViews[0]!.value;
 });
 

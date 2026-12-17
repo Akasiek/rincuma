@@ -12,13 +12,10 @@ import IconSettings from '~icons/carbon/settings';
 const emit = defineEmits<{ navigate: [] }>();
 const page = usePage();
 const views = computed(() => {
-  const navigation = page.props.navigation;
-  const arranged = arrangeBuiltInViews(
-    navigation?.built_in_view_order ?? null,
-    navigation?.hidden_built_in_views ?? null,
-  );
+  const sidebar = page.props.sidebar;
+  const arranged = arrangeBuiltInViews(sidebar?.built_in_view_order ?? null, sidebar?.hidden_built_in_views ?? null);
 
-  return arranged.filter((view) => !view.hidden);
+  return arranged.filter((view) => !view.hidden).map((view) => ({ ...view, count: sidebar?.counts[view.value] }));
 });
 const personalItems = [{ href: '/settings', icon: IconSettings, label: 'Settings' }];
 </script>

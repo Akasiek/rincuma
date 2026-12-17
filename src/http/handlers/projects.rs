@@ -3,9 +3,11 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
+use crate::http::handlers::tasks::{self, Editor};
 use crate::http::unique_name;
 use crate::models::User;
 use crate::models::project::{Project, ProjectPolicy};
+use crate::models::task::Task;
 
 const NAME_TAKEN: &str = "A project with this name already exists.";
 
@@ -26,10 +28,22 @@ pub struct UpdateArchived {
     archived: bool,
 }
 
-pub async fn show(Authenticated(user): Authenticated<User>, project: Project) -> laravel::Result<Page> {
+pub async fn show(
+    Authenticated(user): Authenticated<User>,
+    project: Project,
+    Query(editor): Query<Editor>,
+) -> laravel::Result<Page> {
     user.authorize(ProjectPolicy::manage, &project).await?;
+    let tasks = Task::cards(project.tasks()).get().await?;
 
-    Ok(inertia::render("projects/Show", props! { project => project }))
+    Ok(inertia::render(
+        "projects/Show",
+        props! {
+            project => project,
+            tasks => tasks,
+            task => inertia::lazy(async move || tasks::editing(&user, editor.task).await),
+        },
+    ))
 }
 
 pub async fn store(
@@ -37,7 +51,7 @@ pub async fn store(
     Valid(input): Valid<SaveProject>,
 ) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
-        let projects = Project::query().filter(Project::user_id.eq(user.id));
+        let projects = Project::owned_by(user.id);
         unique_name::ensure_available(&user, projects, &input.name, NAME_TAKEN).await?;
         create!(Project {
             user_id: user.id,
@@ -58,9 +72,7 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     user.authorize(ProjectPolicy::manage, &project).await?;
     db::transaction(async |_| {
-        let other_projects = Project::query()
-            .filter(Project::user_id.eq(user.id))
-            .filter(Project::id.ne(project.id));
+        let other_projects = Project::owned_by(user.id).filter(Project::id.ne(project.id));
         unique_name::ensure_available(&user, other_projects, &input.name, NAME_TAKEN).await?;
         update!(project { ..&input }).await
     })

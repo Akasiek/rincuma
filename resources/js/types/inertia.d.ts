@@ -1,4 +1,5 @@
-import type { Navigation } from './navigation';
+import type { Sidebar } from './sidebar';
+import type { CompletedTask, DeletedTask } from './task';
 
 // Props shared on every page by src/http/middleware/handle_inertia_requests.rs.
 declare module '@inertiajs/core' {
@@ -7,10 +8,12 @@ declare module '@inertiajs/core' {
       name: string;
       registration_enabled: boolean;
       auth: { user: { email: string } | null };
-      navigation: Navigation | null;
+      sidebar: Sidebar | null;
     };
     flashDataType: {
       toast?: string;
+      task_completed?: CompletedTask;
+      task_deleted?: DeletedTask;
     };
   }
 }

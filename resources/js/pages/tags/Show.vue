@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import ColorDot from '@/components/dictionary/ColorDot.vue';
 import PageHeading from '@/components/layout/PageHeading.vue';
-import EmptyState from '@/components/ui/EmptyState.vue';
+import TaskList from '@/components/task/TaskList.vue';
 import type { Tag } from '@/types/dictionary';
+import type { Task } from '@/types/task';
 import IconTag from '~icons/carbon/tag';
 
-defineProps<{ tag: Tag }>();
+defineProps<{ tag: Tag; tasks: Task[] }>();
 </script>
 
 <template>
   <PageHeading :title="tag.name">
     <template #before><ColorDot :color="tag.color" class="size-3.5" /></template>
   </PageHeading>
-  <!-- #18 adds the task list. -->
-  <EmptyState :icon="IconTag" title="No tasks" text="Tasks with this tag will show up here." />
+  <TaskList :tasks="tasks" :empty-icon="IconTag" empty-text="Tasks with this tag will show up here." />
 </template>

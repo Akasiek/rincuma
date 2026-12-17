@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// #17 and #18 pass the active task counts.
+// #18 passes the counts of the built-in views other than Inbox.
 defineProps<{ count?: number }>();
 </script>
 

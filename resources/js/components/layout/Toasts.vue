@@ -1,16 +1,32 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { ToastClose, ToastDescription, ToastRoot, ToastTitle, ToastViewport, useToastManager } from 'reka-ui';
+import {
+  ToastAction,
+  ToastClose,
+  ToastDescription,
+  ToastRoot,
+  ToastTitle,
+  ToastViewport,
+  useToastManager,
+} from 'reka-ui';
 import { onBeforeUnmount } from 'vue';
+import { useTaskToasts } from '@/composables/useTaskToasts';
 import IconClose from '~icons/carbon/close';
 
 const { toasts, add } = useToastManager();
+const { showCompleted, showDeleted } = useTaskToasts();
 
 onBeforeUnmount(
   router.on('flash', (event) => {
-    const title = event.detail.flash.toast;
-    if (title) {
-      add({ title });
+    const { toast, task_completed, task_deleted } = event.detail.flash;
+    if (toast) {
+      add({ title: toast });
+    }
+    if (task_completed) {
+      showCompleted(task_completed);
+    }
+    if (task_deleted) {
+      showDeleted(task_deleted);
     }
   }),
 );
@@ -28,6 +44,10 @@ onBeforeUnmount(
       <ToastTitle class="font-medium" />
       <ToastDescription class="mt-0.5 wrap-anywhere text-light-subtle dark:text-dark-subtle" />
     </div>
+    <ToastAction
+      v-if="toast.actionProps"
+      class="shrink-0 cursor-pointer rounded-sm px-2 py-1 font-medium text-light-pine hover:bg-light-pine/10 dark:text-dark-pine dark:hover:bg-dark-pine/10"
+    />
     <ToastClose
       aria-label="Dismiss notification"
       class="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-sm hover:bg-light-highlight-med dark:hover:bg-dark-highlight-med"
