@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs `schedule:run` at the start of every minute, as cron would.
+cd /app
+. /etc/s6-overlay/scripts/app-env
+exec ./rincuma-laravel schedule:work 2>&1

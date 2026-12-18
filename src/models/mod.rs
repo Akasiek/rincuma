@@ -1,4 +1,5 @@
 pub mod navigation_preference;
+pub mod notification_settings;
 pub mod project;
 pub mod tag;
 pub mod task;

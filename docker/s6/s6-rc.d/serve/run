@@ -1,0 +1,4 @@
+#!/bin/sh
+cd /app
+. /etc/s6-overlay/scripts/app-env
+exec ./rincuma-laravel serve 2>&1

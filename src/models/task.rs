@@ -105,6 +105,11 @@ impl Task {
         Self::visible(tasks).filter(timed | dated | overdue)
     }
 
+    /// Tasks due at a time from `start` until `end`. Date-only tasks have no time, so they never match.
+    pub fn due_at_between(tasks: Builder<Self>, start: Timestamp, end: Timestamp) -> Builder<Self> {
+        tasks.filter(Self::due_at.ge(start) & Self::due_at.lt(end))
+    }
+
     pub fn newest_first(tasks: Builder<Self>) -> Builder<Self> {
         tasks.order_by(Self::created_at.desc()).order_by(Self::id.desc())
     }

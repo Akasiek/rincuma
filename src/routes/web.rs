@@ -1,7 +1,9 @@
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
-use crate::http::handlers::{home, navigation_preferences, projects, settings, tags, tasks, views};
+use crate::http::handlers::{
+    home, navigation_preferences, notification_settings, projects, settings, tags, tasks, views,
+};
 use crate::routes::auth;
 
 pub fn routes(route: &mut Router) {
@@ -19,6 +21,10 @@ pub fn routes(route: &mut Router) {
         route.get("/settings", settings::navigation);
         route.get("/settings/projects", settings::projects);
         route.get("/settings/tags", settings::tags);
+        route.get("/settings/notifications", settings::notifications);
+        route.put("/settings/notifications", notification_settings::update);
+        route.post("/settings/notifications/enabled", notification_settings::enable);
+        route.delete("/settings/notifications/enabled", notification_settings::disable);
         route.put(
             "/preferences/navigation/sections",
             navigation_preferences::update_section,

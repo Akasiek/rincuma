@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs once before the server and the scheduler start. Creates APP_KEY when missing, runs
+# pending migrations and creates the first admin.
+set -e
+cd /app
+
+key_file=storage/app/.app_key
+if [ -z "$APP_KEY" ] && [ ! -s "$key_file" ]; then
+    (umask 077 && ./rincuma-laravel key:generate --show > "$key_file")
+fi
+. /etc/s6-overlay/scripts/app-env
+
+./rincuma-laravel migrate --force
+./rincuma-laravel admin:create

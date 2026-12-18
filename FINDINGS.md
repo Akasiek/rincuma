@@ -42,12 +42,13 @@ This prototype checks whether Rincuma could move from Axum, Toasty and Nuxt to L
 ## Verified
 
 - `laravel migrate` ran all 4 migrations on the compose Postgres.
-- `cargo test`: 133 passed, 0 failed (accounts and auth from #14, the app shell from #15, projects and tags from #16, tasks from #17, due dates and views from #18, and repeating tasks from #19 included). The whole suite runs in well under a second.
+- `cargo test`: 145 passed, 0 failed (accounts and auth from #14, the app shell from #15, projects and tags from #16, tasks from #17, due dates and views from #18, repeating tasks from #19, and task reminders from #20 included). Reminder tests fake ntfy with `client::fake()` and pin the minute with `travel_to`. The whole suite runs in well under a second.
 - Test note: errors of a named form are checked with `assert_invalid_in("create_project", &["name"])`, not `assert_redirect_back_with_errors`. The failure message said exactly that.
 
 ## Not verified yet
 
-- The app hasn't been opened in a browser.
+- The production image was built and run on amd64 only: s6 ran `init`, then `serve` and `schedule:work` as `rincuma`, and `docker stop` finished cleanly in 3 seconds. The arm64 build is untested.
+- Reminders were checked end to end in dev against a local fake ntfy endpoint, not a real ntfy server.
 
 ## Revised estimate for the full rewrite
 
@@ -70,8 +71,8 @@ See [README.md](README.md) for development, production and moving sessions and c
 
 The production `compose.yaml` has two services, app and Postgres:
 
-- The `Dockerfile` builds in three stages: Vite assets, a release binary, and a slim Debian runtime that runs as a non-root user (about 150 MB).
-- `docker/entrypoint.sh` generates `APP_KEY` on first start (kept in the storage volume), runs `migrate --force`, then starts the server. No Laravel CLI is needed on the server.
+- The `Dockerfile` builds in four stages: Vite assets, a release binary, s6-overlay, and a slim Debian runtime that runs as a non-root user.
+- s6-overlay supervises two services, `serve` and `schedule:work` (task reminders), defined in `docker/s6/`. Before they start, the `init` oneshot generates `APP_KEY` on first start (kept in the storage volume), runs `migrate --force` and creates the first admin. No Laravel CLI is needed on the server.
 - The database connection is built from `DB_*` variables in `src/config/database.rs`; `DATABASE_URL` still takes priority.
 - Sessions and cache are stored in Postgres; queued jobs run inline (`QUEUE_CONNECTION=sync`). No Redis and no worker.
 - HTTPS is left to a reverse proxy. `src/app.rs` trusts forwarded headers only from private networks.

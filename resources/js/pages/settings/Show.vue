@@ -4,19 +4,27 @@ import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import DictionaryPanel from '@/components/dictionary/DictionaryPanel.vue';
 import BuiltInViewList from '@/components/settings/BuiltInViewList.vue';
 import DefaultViewSelect from '@/components/settings/DefaultViewSelect.vue';
+import NotificationSettingsPanel from '@/components/settings/NotificationSettingsPanel.vue';
 import PageHeading from '@/components/layout/PageHeading.vue';
 import type { Project, Tag } from '@/types/dictionary';
+import type { NotificationSettings } from '@/types/notification';
 import IconFolder from '~icons/carbon/folder';
 import IconMenu from '~icons/carbon/menu';
+import IconNotification from '~icons/carbon/notification';
 import IconTag from '~icons/carbon/tag';
 
 /** Each tab has its own address, so a save's redirect back keeps it open. */
-defineProps<{ tab: string; projects?: Project[]; tags?: Tag[] }>();
-// #20 adds the Notifications tab.
+defineProps<{
+  tab: string;
+  projects?: Project[];
+  tags?: Tag[];
+  notifications?: NotificationSettings | null;
+}>();
 const tabs = [
   { value: 'navigation', href: '/settings', label: 'Navigation', icon: IconMenu },
   { value: 'projects', href: '/settings/projects', label: 'Projects', icon: IconFolder },
   { value: 'tags', href: '/settings/tags', label: 'Tags', icon: IconTag },
+  { value: 'notifications', href: '/settings/notifications', label: 'Notifications', icon: IconNotification },
 ];
 
 function open(value: unknown) {
@@ -69,6 +77,10 @@ function open(value: unknown) {
 
     <TabsContent value="tags">
       <DictionaryPanel kind="tag" :records="tags ?? []" />
+    </TabsContent>
+
+    <TabsContent value="notifications">
+      <NotificationSettingsPanel :settings="notifications ?? null" />
     </TabsContent>
   </TabsRoot>
 </template>

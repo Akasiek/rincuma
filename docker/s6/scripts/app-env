@@ -1,0 +1,5 @@
+# Sourced by every service: without APP_KEY, use the one the init step keeps in the storage volume.
+if [ -z "$APP_KEY" ]; then
+    APP_KEY=$(cat /app/storage/app/.app_key)
+    export APP_KEY
+fi
