@@ -20,6 +20,8 @@ const emit = defineEmits<{ close: []; saved: [] }>();
 const form = useForm({
   name: '',
   description: null as string | null,
+  due_at: null as string | null,
+  due_on: null as string | null,
   priority: 'none' as Priority,
   project_id: null as number | null,
   tag_ids: [] as number[],
@@ -45,6 +47,8 @@ function fill() {
   form.defaults({
     name: task?.name ?? '',
     description: task?.description ?? null,
+    due_at: task?.due_at ?? null,
+    due_on: task?.due_on ?? null,
     priority: task?.priority ?? 'none',
     project_id: task ? task.project_id : (props.defaults?.project_id ?? null),
     tag_ids: task ? task.tags.map((tag) => tag.id) : [...(props.defaults?.tag_ids ?? [])],
@@ -135,6 +139,8 @@ function leave() {
           />
         </div>
         <TaskAttributes
+          v-model:due-at="form.due_at"
+          v-model:due-on="form.due_on"
           v-model:project-id="form.project_id"
           v-model:priority="form.priority"
           v-model:tag-ids="form.tag_ids"

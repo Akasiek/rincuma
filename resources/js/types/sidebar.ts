@@ -10,6 +10,6 @@ export type Sidebar = {
   hidden_built_in_views?: string[] | null;
   projects: SidebarItem[];
   tags: SidebarItem[];
-  /** Active task counts of the built-in views, by view. #18 adds the other views. */
+  /** Active task counts of the built-in views, by view. Completed has none. */
   counts: Partial<Record<string, number>>;
 };

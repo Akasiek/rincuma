@@ -3,6 +3,7 @@ use laravel::inertia;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde_json::json;
 
@@ -20,6 +21,8 @@ pub struct SaveTask {
     #[serde(default)]
     priority: Priority,
     project_id: Option<u64>,
+    due_at: Option<Timestamp>,
+    due_on: Option<Date>,
     #[fill(skip)]
     #[serde(default)]
     #[validate(distinct)]
@@ -67,6 +70,7 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(input): Valid<SaveTask>,
 ) -> laravel::Result<Redirect> {
+    ensure_single_due_date(&input)?;
     ensure_project_open(&user, input.project_id).await?;
     ensure_tags_owned(&user, &input.tag_ids).await?;
     db::transaction(async |_| {
@@ -90,6 +94,7 @@ pub async fn update(
     Valid(input): Valid<SaveTask>,
 ) -> laravel::Result<Redirect> {
     user.authorize(TaskPolicy::manage, &task).await?;
+    ensure_single_due_date(&input)?;
     if input.project_id != task.project_id {
         ensure_project_open(&user, input.project_id).await?;
     }
@@ -159,6 +164,14 @@ pub async fn restore(
     inertia::flash("toast", format!("Task “{}” restored.", task.name))?;
 
     Ok(Redirect::back())
+}
+
+fn ensure_single_due_date(input: &SaveTask) -> laravel::Result<()> {
+    if input.due_at.is_some() && input.due_on.is_some() {
+        invalid!(due_at => "Choose a due date with or without a time, not both.");
+    }
+
+    Ok(())
 }
 
 async fn ensure_project_open(user: &User, project_id: Option<u64>) -> laravel::Result<()> {

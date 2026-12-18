@@ -29,6 +29,16 @@ impl BuiltInView {
             Self::Completed => "/completed",
         }
     }
+
+    /// How many days from today the view lists, for the views that list tasks by due date.
+    pub fn due_days(self) -> Option<i64> {
+        match self {
+            Self::Today => Some(1),
+            Self::NextSevenDays => Some(7),
+            Self::NextThirtyDays => Some(30),
+            Self::Inbox | Self::Completed => None,
+        }
+    }
 }
 
 /// How a user's navigation looks. Every setting is `None` until the user changes it.

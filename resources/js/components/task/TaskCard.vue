@@ -16,19 +16,17 @@ const descriptionId = useId();
 const checklist = computed(() => checklistProgress(task.description));
 const editorHref = computed(() => `${page.url.split('?')[0]}?task=${task.id}`);
 
-function complete() {
+/** Completed tasks show in lists too, so the button also reopens. */
+function toggleCompletion() {
   completing.value = true;
-  router.post(
-    `/tasks/${task.id}/complete`,
-    {},
-    {
-      preserveScroll: true,
-      preserveState: true,
-      onFinish: () => {
-        completing.value = false;
-      },
+  router.visit(`/tasks/${task.id}/complete`, {
+    method: task.completed_at ? 'delete' : 'post',
+    preserveScroll: true,
+    preserveState: true,
+    onFinish: () => {
+      completing.value = false;
     },
-  );
+  });
 }
 
 /** Clicking empty card space opens the editor; controls, links, the open description and text selection keep their own behavior. */
@@ -59,7 +57,7 @@ function openEditor(event: MouseEvent) {
         :completed="!!task.completed_at"
         :saving="completing"
         :priority="task.priority"
-        @toggle="complete"
+        @toggle="toggleCompletion"
       />
       <div class="min-w-0 flex-1">
         <div class="flex flex-col gap-x-5 gap-y-1.5 sm:flex-row sm:items-start">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// #18 passes the counts of the built-in views other than Inbox.
+// Views without a count, like Completed, pass none.
 defineProps<{ count?: number }>();
 </script>
 

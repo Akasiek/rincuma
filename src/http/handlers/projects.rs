@@ -3,7 +3,9 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
+use crate::helpers::task_group::TaskGroups;
 use crate::http::handlers::tasks::{self, Editor};
+use crate::http::time_zone;
 use crate::http::unique_name;
 use crate::models::User;
 use crate::models::project::{Project, ProjectPolicy};
@@ -32,15 +34,19 @@ pub async fn show(
     Authenticated(user): Authenticated<User>,
     project: Project,
     Query(editor): Query<Editor>,
+    request: Request,
 ) -> laravel::Result<Page> {
     user.authorize(ProjectPolicy::manage, &project).await?;
-    let tasks = Task::cards(project.tasks()).get().await?;
+    let tasks = Task::cards(Task::newest_first(Task::not_deleted(project.tasks())))
+        .get()
+        .await?;
+    let groups = TaskGroups::new(time_zone::of(&request)).by_due(tasks);
 
     Ok(inertia::render(
         "projects/Show",
         props! {
             project => project,
-            tasks => tasks,
+            groups => groups,
             task => inertia::lazy(async move || tasks::editing(&user, editor.task).await),
         },
     ))

@@ -3,7 +3,9 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
+use crate::helpers::task_group::TaskGroups;
 use crate::http::handlers::tasks::{self, Editor};
+use crate::http::time_zone;
 use crate::http::unique_name;
 use crate::models::User;
 use crate::models::tag::{Tag, TagPolicy};
@@ -24,15 +26,19 @@ pub async fn show(
     Authenticated(user): Authenticated<User>,
     tag: Tag,
     Query(editor): Query<Editor>,
+    request: Request,
 ) -> laravel::Result<Page> {
     user.authorize(TagPolicy::manage, &tag).await?;
-    let tasks = Task::cards(tag.tasks().query()).get().await?;
+    let tasks = Task::cards(Task::newest_first(Task::not_deleted(tag.tasks().query())))
+        .get()
+        .await?;
+    let groups = TaskGroups::new(time_zone::of(&request)).by_due(tasks);
 
     Ok(inertia::render(
         "tags/Show",
         props! {
             tag => tag,
-            tasks => tasks,
+            groups => groups,
             task => inertia::lazy(async move || tasks::editing(&user, editor.task).await),
         },
     ))

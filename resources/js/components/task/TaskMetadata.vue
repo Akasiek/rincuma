@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import TaskDueDate from '@/components/task/TaskDueDate.vue';
 import { priorities } from '@/lib/priorities';
 import type { Task } from '@/types/task';
 import IconFlag from '~icons/carbon/flag';
@@ -14,9 +15,10 @@ const tint = (color: string | null) => ({
 
 <template>
   <div
-    v-if="task.tags.length || task.project || task.priority !== 'none'"
+    v-if="task.due_at || task.due_on || task.tags.length || task.project || task.priority !== 'none'"
     class="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1.5 pt-0.5 text-[11px] leading-5 sm:max-w-[45%] sm:justify-end"
   >
+    <TaskDueDate :task="task" />
     <span
       v-for="tag in task.tags"
       :key="tag.id"

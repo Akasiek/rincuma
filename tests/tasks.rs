@@ -432,7 +432,7 @@ async fn deleting_a_project_or_tag_keeps_its_tasks(app: Application) -> laravel:
 }
 
 #[laravel::test]
-async fn task_lists_show_active_tasks_newest_first(app: Application) -> laravel::Result<()> {
+async fn task_lists_show_tasks_newest_first(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let other = User::factory().create().await?;
     let project = project(&user, "Home").await?;
@@ -450,6 +450,7 @@ async fn task_lists_show_active_tasks_newest_first(app: Application) -> laravel:
     create!(Task {
         user_id: user.id,
         name: "Done",
+        project_id: project.id,
         completed_at: laravel::now()
     })
     .await?;
@@ -464,24 +465,29 @@ async fn task_lists_show_active_tasks_newest_first(app: Application) -> laravel:
         .acting_as(&user)
         .await
         .assert_inertia()
-        .has_count("tasks", 1)
-        .equals("tasks.0.name", "Older")
-        .equals("tasks.0.tags.0.name", "chore")
+        .has_count("groups", 1)
+        .equals("groups.0.key", "no-date")
+        .has_count("groups.0.tasks", 1)
+        .equals("groups.0.tasks.0.name", "Older")
+        .equals("groups.0.tasks.0.tags.0.name", "chore")
         .equals("task", json!(null));
     app.get(format!("/projects/{}", project.id))
         .acting_as(&user)
         .await
         .assert_inertia()
-        .has_count("tasks", 1)
-        .equals("tasks.0.name", "Newer")
-        .equals("tasks.0.project.name", "Home");
+        .has_count("groups", 2)
+        .equals("groups.0.tasks.0.name", "Newer")
+        .equals("groups.0.tasks.0.project.name", "Home")
+        .equals("groups.1.key", "completed")
+        .equals("groups.1.label", "Completed")
+        .equals("groups.1.tasks.0.name", "Done");
     app.get(format!("/tags/{}", chore.id))
         .acting_as(&user)
         .await
         .assert_inertia()
-        .has_count("tasks", 2)
-        .equals("tasks.0.name", "Newer")
-        .equals("tasks.1.name", "Older");
+        .has_count("groups", 1)
+        .equals("groups.0.tasks.0.name", "Newer")
+        .equals("groups.0.tasks.1.name", "Older");
 
     Ok(())
 }

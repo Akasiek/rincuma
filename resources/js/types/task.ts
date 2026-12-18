@@ -10,10 +10,17 @@ export type Task = {
   description: string | null;
   priority: Priority;
   project_id: number | null;
+  /** A due date with a time, as an ISO timestamp. At most one of `due_at` and `due_on` is set. */
+  due_at: string | null;
+  /** A due date without a time, as `YYYY-MM-DD`. */
+  due_on: string | null;
   completed_at: string | null;
   project?: Project | null;
   tags: Tag[];
 };
+
+/** A titled section of a task list, grouped by src/helpers/task_group.rs. */
+export type TaskGroup = { key: string; label: string; tasks: Task[] };
 
 /** Flashed by src/http/handlers/tasks.rs for the toasts' Undo. */
 export type CompletedTask = Pick<Task, 'id' | 'name'>;

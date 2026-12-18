@@ -4,10 +4,10 @@ import ColorDot from '@/components/dictionary/ColorDot.vue';
 import PageHeading from '@/components/layout/PageHeading.vue';
 import TaskList from '@/components/task/TaskList.vue';
 import type { Project } from '@/types/dictionary';
-import type { Task } from '@/types/task';
+import type { TaskGroup } from '@/types/task';
 import IconFolder from '~icons/carbon/folder';
 
-defineProps<{ project: Project; tasks: Task[] }>();
+defineProps<{ project: Project; groups: TaskGroup[] }>();
 </script>
 
 <template>
@@ -15,5 +15,5 @@ defineProps<{ project: Project; tasks: Task[] }>();
     <template #before><ColorDot :color="project.color" class="size-3.5" /></template>
     <AppBadge v-if="project.archived_at" size="sm">Archived</AppBadge>
   </PageHeading>
-  <TaskList :tasks="tasks" :empty-icon="IconFolder" empty-text="Tasks you add to this project will show up here." />
+  <TaskList :groups="groups" :empty-icon="IconFolder" empty-text="Tasks you add to this project will show up here." />
 </template>

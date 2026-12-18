@@ -1,10 +1,12 @@
 use laravel::auth::{Access, policy};
-use laravel::db::Builder;
+use laravel::db::{self, Builder};
 use laravel::model::{BelongsTo, BelongsToMany, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
+use crate::helpers::due_window::DueWindow;
 use crate::models::User;
 use crate::models::project::Project;
 use crate::models::tag::Tag;
@@ -30,6 +32,10 @@ pub struct Task {
     #[default]
     pub priority: Priority,
     pub project_id: Option<u64>,
+    /// A due date with a time. At most one of `due_at` and `due_on` is set.
+    pub due_at: Option<Timestamp>,
+    /// A due date without a time: the same day in every time zone.
+    pub due_on: Option<Date>,
     pub completed_at: Option<Timestamp>,
     /// Deleted tasks are hidden, and can be restored for a while.
     pub deleted_at: Option<Timestamp>,
@@ -43,11 +49,13 @@ pub struct Task {
 }
 
 impl Task {
+    pub fn owned_by(user_id: u64) -> Builder<Self> {
+        Self::query().filter(Self::user_id.eq(user_id))
+    }
+
     /// Tasks of `user_id` without a project.
     pub fn in_inbox(user_id: u64) -> Builder<Self> {
-        Self::query()
-            .filter(Self::user_id.eq(user_id))
-            .filter(Self::project_id.is_null())
+        Self::owned_by(user_id).filter(Self::project_id.is_null())
     }
 
     pub fn not_deleted(tasks: Builder<Self>) -> Builder<Self> {
@@ -59,12 +67,35 @@ impl Task {
         Self::not_deleted(tasks).filter(Self::completed_at.is_null())
     }
 
-    /// The active tasks of a list, newest first, with what their cards show.
+    pub fn completed(tasks: Builder<Self>) -> Builder<Self> {
+        Self::not_deleted(tasks).filter(Self::completed_at.is_not_null())
+    }
+
+    /// Tasks due in the window, and active tasks due before it.
+    pub fn due_within(tasks: Builder<Self>, window: &DueWindow) -> Builder<Self> {
+        let timed = Self::due_at.ge(window.start) & Self::due_at.lt(window.end);
+        let dated = Self::due_on.ge(window.from) & Self::due_on.lt(window.before);
+        let due_before = Self::due_at.lt(window.start) | Self::due_on.lt(window.from);
+        let overdue = Self::completed_at.is_null() & due_before;
+
+        Self::not_deleted(tasks).filter(timed | dated | overdue)
+    }
+
+    pub fn newest_first(tasks: Builder<Self>) -> Builder<Self> {
+        tasks.order_by(Self::created_at.desc()).order_by(Self::id.desc())
+    }
+
+    /// A date-only task counts as the start of its day in `time_zone`, before the timed tasks of that day.
+    pub fn soonest_due_first(tasks: Builder<Self>, time_zone: &str) -> Builder<Self> {
+        // `due_at` holds UTC without a zone, so the date's local midnight is converted back to UTC.
+        let due = db::raw!("coalesce(due_at, (due_on::timestamp at time zone {time_zone}) at time zone 'UTC')");
+
+        tasks.order_by(due).order_by(Self::id)
+    }
+
+    /// Loads what task cards show.
     pub fn cards(tasks: Builder<Self>) -> Builder<Self> {
-        Self::active(tasks)
-            .order_by(Self::created_at.desc())
-            .order_by(Self::id.desc())
-            .with((Self::project, Self::tags.query(|tags| tags.order_by(Tag::name))))
+        tasks.with((Self::project, Self::tags.query(|tags| tags.order_by(Tag::name))))
     }
 }
 

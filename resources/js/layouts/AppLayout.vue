@@ -6,6 +6,9 @@ import MobileTopBar from '@/components/navigation/MobileTopBar.vue';
 import Toasts from '@/components/layout/Toasts.vue';
 import TaskEditor from '@/components/task/TaskEditor.vue';
 import TaskLauncher from '@/components/task/TaskLauncher.vue';
+import { useTimeZoneCookie } from '@/composables/useTimeZoneCookie';
+
+useTimeZoneCookie();
 </script>
 
 <template>
