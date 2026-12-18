@@ -58,7 +58,9 @@ COPY --from=s6 /s6/root/ /
 COPY docker/s6/ /etc/s6-overlay/
 WORKDIR /app
 COPY --from=server /usr/local/bin/rincuma-laravel ./rincuma-laravel
-COPY --from=assets /app/public ./public
+# laravel-vite-plugin turns off Vite's public directory, so the static files come from the context.
+COPY public ./public
+COPY --from=assets /app/public/build ./public/build
 COPY resources/views ./resources/views
 COPY --chown=rincuma storage ./storage
 USER rincuma

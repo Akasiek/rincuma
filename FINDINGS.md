@@ -42,13 +42,14 @@ This prototype checks whether Rincuma could move from Axum, Toasty and Nuxt to L
 ## Verified
 
 - `laravel migrate` ran all 4 migrations on the compose Postgres.
-- `cargo test`: 145 passed, 0 failed (accounts and auth from #14, the app shell from #15, projects and tags from #16, tasks from #17, due dates and views from #18, repeating tasks from #19, and task reminders from #20 included). Reminder tests fake ntfy with `client::fake()` and pin the minute with `travel_to`. The whole suite runs in well under a second.
+- `cargo test`: 148 passed, 0 failed (accounts and auth from #14, the app shell from #15, projects and tags from #16, tasks from #17, due dates and views from #18, repeating tasks from #19, task reminders from #20, and the installable app from #21 included). Reminder tests fake ntfy with `client::fake()` and pin the minute with `travel_to`. The whole suite runs in well under a second.
 - Test note: errors of a named form are checked with `assert_invalid_in("create_project", &["name"])`, not `assert_redirect_back_with_errors`. The failure message said exactly that.
 
 ## Not verified yet
 
 - The production image was built and run on amd64 only: s6 ran `init`, then `serve` and `schedule:work` as `rincuma`, and `docker stop` finished cleanly in 3 seconds. The arm64 build is untested.
 - Reminders were checked end to end in dev against a local fake ntfy endpoint, not a real ntfy server.
+- Installing the app (#21) was not tried: the production image serves the manifest and icons and the page head links them, but the install on Android and desktop Chrome is a manual check.
 
 ## Revised estimate for the full rewrite
 

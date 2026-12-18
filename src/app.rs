@@ -1,5 +1,6 @@
 use laravel::cookie::EncryptCookies;
 use laravel::foundation::ApplicationBuilder;
+use laravel::head::{Head, Icon, ImageType, Media};
 use laravel::{Application, inertia, model};
 
 use crate::http::middleware::HandleInertiaRequests;
@@ -18,6 +19,9 @@ pub fn configure() -> ApplicationBuilder {
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
+        .with_head(|head, _| {
+            head.defaults(installable_app());
+        })
         .with_routing(|routing, _| {
             routing.web(routes::web::routes).health("/up");
         })
@@ -32,6 +36,18 @@ pub fn configure() -> ApplicationBuilder {
                 web.append(inertia::middleware(HandleInertiaRequests));
             });
         })
+}
+
+/// Icons and colours of the installed app, as in `public/manifest.webmanifest`. The bar colour
+/// follows the system colour scheme, not the in-app theme toggle.
+fn installable_app() -> Head {
+    Head::new()
+        .icon(Icon::new("/favicon.svg").mime(ImageType::Svg))
+        .apple_touch_icon(Icon::new("/icons/apple-touch-icon.png"))
+        .manifest("/manifest.webmanifest")
+        .theme_color_for(Media::Light, "#fffaf3")
+        .theme_color_for(Media::Dark, "#2a273f")
+        .meta("apple-mobile-web-app-title", "Rincuma")
 }
 
 pub fn create() -> Application {
