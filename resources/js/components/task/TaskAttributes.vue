@@ -2,24 +2,37 @@
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import TaskDuePicker from '@/components/task/TaskDuePicker.vue';
+import TaskRepeatPicker from '@/components/task/TaskRepeatPicker.vue';
 import TaskTagsInput from '@/components/task/TaskTagsInput.vue';
 import AppSelect from '@/components/ui/AppSelect.vue';
 import { priorityOptions } from '@/lib/priorities';
-import type { Priority, Task } from '@/types/task';
+import type { Priority, RecurrenceRule, Task } from '@/types/task';
 
-/** The task form's due date, project, priority and tags. */
+/** The task form's due date, repeat, project, priority and tags. */
 const props = defineProps<{
   /** The edited task, whose archived project stays selectable. */
   task: Task | null;
-  errors: Partial<Record<'due_at' | 'due_on' | 'project_id' | 'priority' | 'tag_ids', string>>;
+  errors: Partial<Record<'due_at' | 'due_on' | 'recurrence' | 'project_id' | 'priority' | 'tag_ids', string>>;
 }>();
 const dueAt = defineModel<string | null>('dueAt', { required: true });
 const dueOn = defineModel<string | null>('dueOn', { required: true });
+const recurrence = defineModel<RecurrenceRule | null>('recurrence', { required: true });
 const projectId = defineModel<number | null>('projectId', { required: true });
 const priority = defineModel<Priority>('priority', { required: true });
 const tagIds = defineModel<number[]>('tagIds', { required: true });
 const page = usePage();
 const dueError = computed(() => props.errors.due_at ?? props.errors.due_on);
+const occurrenceCount = computed(() => props.task?.series?.occurrence_count ?? 1);
+/** Only an open task with a due time repeats; the server checks the rest. */
+const repeatHint = computed(() => {
+  const completed = !!props.task?.completed_at;
+  const noDueTime = !dueAt.value;
+  if (completed) {
+    return 'Reopen this task to change its repeat.';
+  }
+
+  return noDueTime ? 'Set a due time to repeat this task.' : undefined;
+});
 
 /** Open projects, plus an archived one the edited task already has, since it may stay. */
 const projectOptions = computed(() => {
@@ -51,12 +64,25 @@ const priorityValue = computed({
 <template>
   <div>
     <label for="field-due" class="mb-2 block font-serif text-sm font-medium">Due date</label>
-    <TaskDuePicker
-      id="field-due"
-      v-model:due-at="dueAt"
-      v-model:due-on="dueOn"
-      :describedby="dueError ? 'field-due-error' : undefined"
-    />
+    <div class="flex gap-2">
+      <div class="min-w-0 flex-1">
+        <TaskDuePicker
+          id="field-due"
+          v-model:due-at="dueAt"
+          v-model:due-on="dueOn"
+          :repeating="!!recurrence"
+          :describedby="dueError ? 'field-due-error' : undefined"
+        />
+      </div>
+      <TaskRepeatPicker
+        id="field-recurrence"
+        v-model="recurrence"
+        :due-at="dueAt"
+        :occurrence-count="occurrenceCount"
+        :disabled-hint="repeatHint"
+        :describedby="errors.recurrence ? 'field-recurrence-error' : undefined"
+      />
+    </div>
     <p
       v-if="dueError"
       id="field-due-error"
@@ -64,6 +90,14 @@ const priorityValue = computed({
       class="mt-1 font-sans text-xs text-light-love dark:text-dark-love"
     >
       {{ dueError }}
+    </p>
+    <p
+      v-if="errors.recurrence"
+      id="field-recurrence-error"
+      aria-live="polite"
+      class="mt-1 font-sans text-xs text-light-love dark:text-dark-love"
+    >
+      {{ errors.recurrence }}
     </p>
   </div>
   <div class="grid gap-5 sm:grid-cols-2">

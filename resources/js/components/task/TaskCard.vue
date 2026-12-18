@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
+import { useToastManager } from 'reka-ui';
 import { computed, ref, useId } from 'vue';
 import TaskCompletionButton from '@/components/task/TaskCompletionButton.vue';
 import TaskDescription from '@/components/task/TaskDescription.vue';
@@ -10,6 +11,7 @@ import IconTextAlignLeft from '~icons/carbon/text-align-left';
 
 const { task } = defineProps<{ task: Task }>();
 const page = usePage();
+const toast = useToastManager();
 const completing = ref(false);
 const descriptionOpen = ref(false);
 const descriptionId = useId();
@@ -23,6 +25,11 @@ function toggleCompletion() {
     method: task.completed_at ? 'delete' : 'post',
     preserveScroll: true,
     preserveState: true,
+    // A series can refuse, e.g. reopening an occurrence whose next one was already changed.
+    onError: (errors) => {
+      const title = task.completed_at ? 'Could not reopen task' : 'Could not complete task';
+      toast.add({ title, description: errors.completed_at ?? 'Please try again.', status: 'error' });
+    },
     onFinish: () => {
       completing.value = false;
     },

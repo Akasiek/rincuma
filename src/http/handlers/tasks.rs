@@ -7,10 +7,13 @@ use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde_json::json;
 
+use crate::http::recurrence;
+use crate::http::time_zone::ViewerTimeZone;
 use crate::models::User;
 use crate::models::project::Project;
 use crate::models::tag::Tag;
 use crate::models::task::{Priority, Task, TaskPolicy};
+use crate::models::task_series::RecurrenceRule;
 
 #[laravel::input(fills = Task)]
 #[validate(authenticated)]
@@ -27,6 +30,28 @@ pub struct SaveTask {
     #[serde(default)]
     #[validate(distinct)]
     tag_ids: Vec<u64>,
+    /// `null` stops a repeat; a rule starts or changes it.
+    #[fill(skip)]
+    #[serde(default)]
+    recurrence: Option<RecurrenceRule>,
+}
+
+impl SaveTask {
+    /// Whether saving changes the task's fields or tags.
+    async fn changes(&self, task: &Task) -> laravel::Result<bool> {
+        let mut stored_tags = recurrence::tag_ids(task).await?;
+        let mut saved_tags = self.tag_ids.clone();
+        stored_tags.sort_unstable();
+        saved_tags.sort_unstable();
+        let fields_changed = task.name != self.name
+            || task.description != self.description
+            || task.priority != self.priority
+            || task.project_id != self.project_id
+            || task.due_at != self.due_at
+            || task.due_on != self.due_on;
+
+        Ok(fields_changed || stored_tags != saved_tags)
+    }
 }
 
 /// A checklist tick saves only the description, so it can't overwrite fields changed elsewhere.
@@ -61,25 +86,27 @@ pub async fn editing(user: &User, id: Option<u64>) -> laravel::Result<Option<Tas
         return Ok(None);
     }
     user.authorize(TaskPolicy::manage, &task).await?;
-    task.load((Task::project, Task::tags)).await?;
+    task.load((Task::project, Task::tags, Task::series)).await?;
 
     Ok(Some(task))
 }
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,
+    ViewerTimeZone(time_zone): ViewerTimeZone,
     Valid(input): Valid<SaveTask>,
 ) -> laravel::Result<Redirect> {
     ensure_single_due_date(&input)?;
     ensure_project_open(&user, input.project_id).await?;
     ensure_tags_owned(&user, &input.tag_ids).await?;
     db::transaction(async |_| {
-        let task = create!(Task {
+        let mut task = create!(Task {
             user_id: user.id,
             ..&input
         })
         .await?;
-        task.tags().sync(&input.tag_ids).await
+        task.tags().sync(&input.tag_ids).await?;
+        recurrence::apply_rule(&mut task, None, input.recurrence.as_ref(), &time_zone).await
     })
     .await?;
     inertia::flash("toast", format!("Task “{}” created.", input.name))?;
@@ -90,7 +117,8 @@ pub async fn store(
 /// Replaces every field. A project archived after it was set may stay.
 pub async fn update(
     Authenticated(user): Authenticated<User>,
-    mut task: Task,
+    task: Task,
+    ViewerTimeZone(time_zone): ViewerTimeZone,
     Valid(input): Valid<SaveTask>,
 ) -> laravel::Result<Redirect> {
     user.authorize(TaskPolicy::manage, &task).await?;
@@ -100,8 +128,14 @@ pub async fn update(
     }
     ensure_tags_owned(&user, &input.tag_ids).await?;
     db::transaction(async |_| {
+        let (series, mut task) = recurrence::lock(&task, "recurrence").await?;
+        let changed = input.changes(&task).await?;
+
         update!(task { ..&input }).await?;
-        task.tags().sync(&input.tag_ids).await
+
+        recurrence::mark_edited(&mut task, changed).await?;
+        task.tags().sync(&input.tag_ids).await?;
+        recurrence::apply_rule(&mut task, series, input.recurrence.as_ref(), &time_zone).await
     })
     .await?;
     inertia::flash("toast", format!("Task “{}” updated.", task.name))?;
@@ -115,39 +149,45 @@ pub async fn update_description(
     Valid(input): Valid<UpdateDescription>,
 ) -> laravel::Result<Redirect> {
     user.authorize(TaskPolicy::manage, &task).await?;
+    let changed = task.description != input.description;
+
     update!(task { ..&input }).await?;
+
+    recurrence::mark_edited(&mut task, changed).await?;
 
     Ok(Redirect::back())
 }
 
-pub async fn complete(Authenticated(user): Authenticated<User>, mut task: Task) -> laravel::Result<Redirect> {
+/// Completing the active occurrence of a series creates the next one.
+pub async fn complete(Authenticated(user): Authenticated<User>, task: Task) -> laravel::Result<Redirect> {
     user.authorize(TaskPolicy::manage, &task).await?;
-    if task.completed_at.is_none() {
-        update!(task {
-            completed_at: laravel::now()
-        })
-        .await?;
-    }
+
+    recurrence::complete_task(&task).await?;
     inertia::flash("task_completed", json!({ "id": task.id, "name": task.name }))?;
 
     Ok(Redirect::back())
 }
 
-pub async fn reopen(Authenticated(user): Authenticated<User>, mut task: Task) -> laravel::Result<Redirect> {
+/// Reopening an occurrence removes the untouched next one its completion created.
+pub async fn reopen(Authenticated(user): Authenticated<User>, task: Task) -> laravel::Result<Redirect> {
     user.authorize(TaskPolicy::manage, &task).await?;
-    update!(task { completed_at: None }).await?;
+
+    recurrence::reopen_task(&task).await?;
     inertia::flash("toast", format!("Task “{}” reopened.", task.name))?;
 
     Ok(Redirect::back())
 }
 
-/// Hides the task. The flash carries what the toast's Undo sends back to `restore`.
-pub async fn destroy(Authenticated(user): Authenticated<User>, mut task: Task) -> laravel::Result<Redirect> {
+/// Hides the task; deleting the active occurrence stops its series. The flash carries what the
+/// toast's Undo sends back to `restore`.
+pub async fn destroy(Authenticated(user): Authenticated<User>, task: Task) -> laravel::Result<Redirect> {
     user.authorize(TaskPolicy::manage, &task).await?;
     // The database keeps whole microseconds, so Undo must get the same time back, not `now()`'s nanoseconds.
     let deleted_at = Timestamp::from_microsecond(laravel::now().timestamp().as_microsecond())?;
-    update!(task { deleted_at: deleted_at }).await?;
-    let deletion = json!({ "id": task.id, "name": task.name, "deleted_at": task.deleted_at });
+
+    recurrence::delete_task(&task, deleted_at).await?;
+
+    let deletion = json!({ "id": task.id, "name": task.name, "deleted_at": deleted_at });
     inertia::flash("task_deleted", deletion)?;
 
     Ok(Redirect::back())
@@ -155,12 +195,11 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut task: Task) -
 
 pub async fn restore(
     Authenticated(user): Authenticated<User>,
-    mut task: Task,
+    task: Task,
     Valid(input): Valid<RestoreTask>,
 ) -> laravel::Result<Redirect> {
     user.authorize(TaskPolicy::restore, &task).await?;
-    ensure_restorable(&task, input.deleted_at)?;
-    update!(task { deleted_at: None }).await?;
+    recurrence::restore_task(&task, |task| ensure_restorable(task, input.deleted_at)).await?;
     inertia::flash("toast", format!("Task “{}” restored.", task.name))?;
 
     Ok(Redirect::back())

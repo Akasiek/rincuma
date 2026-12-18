@@ -32,7 +32,12 @@ import IconClose from '~icons/carbon/close';
 const dueAt = defineModel<string | null>('dueAt', { required: true });
 /** A due date without a time (`YYYY-MM-DD`), set only when `dueAt` isn't. */
 const dueOn = defineModel<string | null>('dueOn', { required: true });
-defineProps<{ id: string; describedby?: string }>();
+defineProps<{
+  id: string;
+  describedby?: string;
+  /** A repeating task keeps its time: the series needs one. */
+  repeating?: boolean;
+}>();
 const open = ref(false);
 const selectedDate = shallowRef<DateValue>();
 const selectedTime = shallowRef<TimeValue>();
@@ -193,6 +198,7 @@ function save(at: string | null, on: string | null) {
             </TimeFieldInput>
           </TimeFieldRoot>
           <button
+            v-if="!repeating"
             type="button"
             aria-label="Remove time"
             title="Remove time"
@@ -204,6 +210,9 @@ function save(at: string | null, on: string | null) {
         </div>
         <AppButton v-else size="sm" @click="addTime">Add time</AppButton>
       </div>
+      <p v-if="repeating" class="-mt-3 text-right text-xs text-light-subtle dark:text-dark-subtle">
+        Remove repeat to clear the time.
+      </p>
     </div>
 
     <p v-if="error" role="alert" class="mt-4 text-sm text-light-love dark:text-dark-love">{{ error }}</p>
@@ -211,7 +220,7 @@ function save(at: string | null, on: string | null) {
     <div
       class="mt-5 flex flex-wrap items-center gap-2 border-t border-light-highlight-med pt-4 dark:border-dark-highlight-med"
     >
-      <AppButton v-if="hasValue" size="sm" @click="save(null, null)">Clear</AppButton>
+      <AppButton v-if="hasValue && !repeating" size="sm" @click="save(null, null)">Clear</AppButton>
       <div class="ml-auto flex gap-2">
         <AppButton size="sm" @click="open = false">Cancel</AppButton>
         <AppButton size="sm" variant="primary" :disabled="!canApply" @click="apply">Apply</AppButton>

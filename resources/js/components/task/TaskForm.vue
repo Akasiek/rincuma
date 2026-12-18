@@ -9,7 +9,8 @@ import DescriptionEditor from '@/components/ui/DescriptionEditor.vue';
 import FormField from '@/components/ui/FormField.vue';
 import UnsavedChangesDialog from '@/components/ui/UnsavedChangesDialog.vue';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
-import type { Priority, Task } from '@/types/task';
+import { activeRecurrenceRule } from '@/lib/recurrence';
+import type { Priority, RecurrenceRule, Task } from '@/types/task';
 import IconTrashCan from '~icons/carbon/trash-can';
 
 export type TaskDefaults = { project_id: number | null; tag_ids: number[] };
@@ -22,6 +23,8 @@ const form = useForm({
   description: null as string | null,
   due_at: null as string | null,
   due_on: null as string | null,
+  /** Always sent: `null` turns repeating off, and the server ignores it on an occurrence that isn't active. */
+  recurrence: null as RecurrenceRule | null,
   priority: 'none' as Priority,
   project_id: null as number | null,
   tag_ids: [] as number[],
@@ -49,6 +52,7 @@ function fill() {
     description: task?.description ?? null,
     due_at: task?.due_at ?? null,
     due_on: task?.due_on ?? null,
+    recurrence: task ? activeRecurrenceRule(task) : null,
     priority: task?.priority ?? 'none',
     project_id: task ? task.project_id : (props.defaults?.project_id ?? null),
     tag_ids: task ? task.tags.map((tag) => tag.id) : [...(props.defaults?.tag_ids ?? [])],
@@ -141,6 +145,7 @@ function leave() {
         <TaskAttributes
           v-model:due-at="form.due_at"
           v-model:due-on="form.due_on"
+          v-model:recurrence="form.recurrence"
           v-model:project-id="form.project_id"
           v-model:priority="form.priority"
           v-model:tag-ids="form.tag_ids"

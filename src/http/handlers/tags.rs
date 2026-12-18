@@ -29,7 +29,7 @@ pub async fn show(
     request: Request,
 ) -> laravel::Result<Page> {
     user.authorize(TagPolicy::manage, &tag).await?;
-    let tasks = Task::cards(Task::newest_first(Task::not_deleted(tag.tasks().query())))
+    let tasks = Task::cards(Task::newest_first(Task::visible(tag.tasks().query())))
         .get()
         .await?;
     let groups = TaskGroups::new(time_zone::of(&request)).by_due(tasks);

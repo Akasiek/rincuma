@@ -38,7 +38,8 @@ export function useTaskToasts() {
     router.delete(`/tasks/${task.id}/complete`, {
       ...visitOptions,
       onSuccess: () => toast.close(id),
-      onError: () => fail(id, 'Could not undo completion', 'Please try reopening the task again.'),
+      onError: (errors) =>
+        fail(id, 'Could not undo completion', errors.completed_at ?? 'Please try reopening the task again.'),
     });
   }
 

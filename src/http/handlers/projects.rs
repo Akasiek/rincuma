@@ -37,7 +37,7 @@ pub async fn show(
     request: Request,
 ) -> laravel::Result<Page> {
     user.authorize(ProjectPolicy::manage, &project).await?;
-    let tasks = Task::cards(Task::newest_first(Task::not_deleted(project.tasks())))
+    let tasks = Task::cards(Task::newest_first(Task::visible(project.tasks())))
         .get()
         .await?;
     let groups = TaskGroups::new(time_zone::of(&request)).by_due(tasks);

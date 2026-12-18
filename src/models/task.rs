@@ -10,6 +10,7 @@ use crate::helpers::due_window::DueWindow;
 use crate::models::User;
 use crate::models::project::Project;
 use crate::models::tag::Tag;
+use crate::models::task_series::TaskSeries;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -39,6 +40,16 @@ pub struct Task {
     pub completed_at: Option<Timestamp>,
     /// Deleted tasks are hidden, and can be restored for a while.
     pub deleted_at: Option<Timestamp>,
+    /// The Task series this task is an Occurrence of.
+    pub series_id: Option<u64>,
+    /// The occurrence's slot in its series, which a manually changed due date doesn't move.
+    pub scheduled_at: Option<Timestamp>,
+    /// The occurrence whose completion created this one.
+    pub predecessor_task_id: Option<u64>,
+    /// Set once the occurrence is edited, so undoing its predecessor's completion keeps it.
+    pub recurrence_modified_at: Option<Timestamp>,
+    /// The series that deleting this active occurrence stopped, resumed when the deletion is undone.
+    pub stopped_series_id: Option<u64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -46,6 +57,8 @@ pub struct Task {
     pub project: BelongsTo<Option<Project>>,
     #[belongs_to_many(table = "task_tags")]
     pub tags: BelongsToMany<Tag>,
+    #[belongs_to]
+    pub series: BelongsTo<Option<TaskSeries>>,
 }
 
 impl Task {
@@ -67,8 +80,19 @@ impl Task {
         Self::not_deleted(tasks).filter(Self::completed_at.is_null())
     }
 
+    /// Non-deleted tasks, with only the latest completed Occurrence of each series.
+    pub fn visible(tasks: Builder<Self>) -> Builder<Self> {
+        let latest_occurrence = db::raw!(
+            "tasks.completed_at is null or tasks.series_id is null or tasks.id = (select max(history.id) \
+             from tasks history where history.series_id = tasks.series_id \
+             and history.completed_at is not null and history.deleted_at is null)"
+        );
+
+        Self::not_deleted(tasks).filter(latest_occurrence)
+    }
+
     pub fn completed(tasks: Builder<Self>) -> Builder<Self> {
-        Self::not_deleted(tasks).filter(Self::completed_at.is_not_null())
+        Self::visible(tasks).filter(Self::completed_at.is_not_null())
     }
 
     /// Tasks due in the window, and active tasks due before it.
@@ -78,7 +102,7 @@ impl Task {
         let due_before = Self::due_at.lt(window.start) | Self::due_on.lt(window.from);
         let overdue = Self::completed_at.is_null() & due_before;
 
-        Self::not_deleted(tasks).filter(timed | dated | overdue)
+        Self::visible(tasks).filter(timed | dated | overdue)
     }
 
     pub fn newest_first(tasks: Builder<Self>) -> Builder<Self> {
@@ -95,7 +119,11 @@ impl Task {
 
     /// Loads what task cards show.
     pub fn cards(tasks: Builder<Self>) -> Builder<Self> {
-        tasks.with((Self::project, Self::tags.query(|tags| tags.order_by(Tag::name))))
+        tasks.with((
+            Self::project,
+            Self::tags.query(|tags| tags.order_by(Tag::name)),
+            Self::series,
+        ))
     }
 }
 
