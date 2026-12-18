@@ -63,6 +63,7 @@ COPY public ./public
 COPY --from=assets /app/public/build ./public/build
 COPY resources/views ./resources/views
 COPY --chown=rincuma storage ./storage
+COPY --chmod=755 docker/healthcheck /usr/local/bin/rincuma-healthcheck
 USER rincuma
 
 # Sessions and cache live in Postgres, and logins last 30 days. Queued jobs run inline, so no worker is needed.
@@ -81,6 +82,8 @@ ENV APP_ENV=production \
     S6_BEHAVIOUR_IF_STAGE2_FAILS=2 \
     S6_SERVICES_GRACETIME=15000
 EXPOSE 8000
+# The start period covers the migrations that run before the server starts.
+HEALTHCHECK --interval=10s --timeout=6s --start-period=60s --retries=5 CMD ["rincuma-healthcheck"]
 
 # The init service creates APP_KEY when missing, runs pending migrations and creates the first
 # admin; then the serve and schedule services start (docker/s6).

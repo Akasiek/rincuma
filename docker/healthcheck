@@ -1,0 +1,14 @@
+#!/bin/bash
+# The container's health check: `GET /up` must answer 200. The image has no curl, so bash's
+# /dev/tcp sends the request. The app answers only APP_URL's host, so the request names it.
+set -euo pipefail
+
+app_url=${APP_URL:-http://localhost}
+authority=${app_url#*://}
+host=${authority%%[/:]*}
+
+exec 3<>"/dev/tcp/127.0.0.1/${SERVER_PORT:-8000}"
+printf 'GET /up HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$host" >&3
+read -r -t 5 status_line <&3
+
+[[ $status_line =~ ^HTTP/1\.[01]\ 200 ]]
