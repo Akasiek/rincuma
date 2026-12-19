@@ -25,6 +25,29 @@ async fn users_create_a_tag(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
+async fn creating_a_tag_flashes_its_id(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    let page = app
+        .post("/tags")
+        .acting_as(&user)
+        .from("/inbox")
+        .form([("name", "chore")])
+        .follow_redirects()
+        .await
+        .assert_inertia();
+
+    let created = Tag::query()
+        .filter(Tag::user_id.eq(user.id))
+        .first()
+        .await?
+        .expect("the tag is created");
+    page.flash("created_id", created.id);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn invalid_names_and_colors_are_rejected(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let rejected = [

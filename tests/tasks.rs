@@ -140,6 +140,18 @@ async fn invalid_tasks_are_rejected(app: Application) -> laravel::Result<()> {
             .await
             .assert_redirect_back_with_errors(&[field]);
     }
+    // The task form's error card shows these after the field label.
+    for (name, message) in [
+        ("", "Enter a task name."),
+        (long_name.as_str(), "must not exceed 255 bytes"),
+    ] {
+        app.post("/tasks")
+            .acting_as(&user)
+            .from("/inbox")
+            .form([("name", name)])
+            .await
+            .assert_invalid_messages(&[("name", message)]);
+    }
 
     app.assert_database_empty("tasks").await;
 

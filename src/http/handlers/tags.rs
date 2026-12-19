@@ -48,7 +48,7 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(input): Valid<SaveTag>,
 ) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
+    let created = db::transaction(async |_| {
         let tags = Tag::owned_by(user.id);
         unique_name::ensure_available(&user, tags, &input.name, NAME_TAKEN).await?;
         create!(Tag {
@@ -59,6 +59,8 @@ pub async fn store(
     })
     .await?;
     inertia::flash("toast", format!("Tag “{}” created.", input.name))?;
+    // The task form selects the new tag right away.
+    inertia::flash("created_id", created.id)?;
 
     Ok(Redirect::back())
 }

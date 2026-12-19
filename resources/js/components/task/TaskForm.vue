@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import TaskAttributes from '@/components/task/TaskAttributes.vue';
 import TaskDeleteDialog from '@/components/task/TaskDeleteDialog.vue';
-import AppButton from '@/components/ui/AppButton.vue';
-import AppModal from '@/components/ui/AppModal.vue';
+import type { TaskError } from '@/components/task/TaskErrorCard.vue';
+import TaskModal from '@/components/task/TaskModal.vue';
 import DescriptionEditor from '@/components/ui/DescriptionEditor.vue';
-import FormField from '@/components/ui/FormField.vue';
 import UnsavedChangesDialog from '@/components/ui/UnsavedChangesDialog.vue';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
 import { activeRecurrenceRule } from '@/lib/recurrence';
@@ -31,9 +30,34 @@ const form = useForm({
 });
 const closing = ref(false);
 const deleting = ref<Task | null>(null);
+/** A failed save that isn't about a field, like a lost connection. */
+const saveError = ref('');
 const guarded = computed(() => (props.open ? form : null));
 const guard = useUnsavedChangesGuard([guarded], '/tasks');
 const title = computed(() => (props.task ? 'Edit task' : 'New task'));
+const formId = useId();
+const errorSummaryId = `${formId}-errors`;
+const fieldLabels: Record<string, string> = {
+  name: 'Name',
+  description: 'Description',
+  due_at: 'Date and time',
+  due_on: 'Date',
+  recurrence: 'Repeat',
+  priority: 'Priority',
+  project_id: 'Project',
+  tag_ids: 'Tags',
+};
+/** Field errors point at their control; a date-only error points at the due chip, which sets both. */
+const errors = computed<TaskError[]>(() => {
+  const fieldErrors = Object.entries(form.errors).map(([key, message]) => {
+    const field = key.split('.')[0]!;
+    const control = field === 'due_on' ? 'due_at' : field;
+
+    return { fieldId: `${formId}-${control}`, message: `${fieldLabels[field] ?? field}: ${message}` };
+  });
+
+  return saveError.value ? [...fieldErrors, { message: saveError.value }] : fieldErrors;
+});
 
 watch(
   () => props.open,
@@ -59,6 +83,7 @@ function fill() {
   });
   form.reset();
   form.clearErrors();
+  saveError.value = '';
 }
 
 function submit() {
@@ -66,10 +91,17 @@ function submit() {
     return;
   }
 
+  saveError.value = '';
+  const failed = () => {
+    saveError.value = 'Save: Could not save the task. Please try again.';
+    return false;
+  };
   const options = {
     preserveScroll: true,
     preserveState: true,
     onSuccess: () => emit('saved'),
+    onHttpException: failed,
+    onNetworkError: failed,
     onFinish: () => guard.resume(),
   };
 
@@ -122,26 +154,42 @@ function leave() {
 </script>
 
 <template>
-  <AppModal :open="open" :title="title" wide @close="requestClose">
+  <TaskModal
+    :open="open"
+    :title="title"
+    :form-id="formId"
+    :error-summary-id="errorSummaryId"
+    :errors="errors"
+    :saving="form.processing"
+    @close="requestClose"
+  >
     <form
-      class="mt-5"
+      :id="formId"
       novalidate
       :aria-busy="form.processing"
+      class="flex flex-col rounded-md bg-light-base p-4 pb-6 dark:bg-dark-base"
       @submit.prevent="submit"
       @keydown.capture="submitOnModEnter"
     >
-      <div class="space-y-5">
-        <FormField v-model="form.name" name="name" label="Name" autocomplete="off" :error="form.errors.name" />
-        <div>
-          <!-- The description control carries its own accessible name; a <label> can't point at it. -->
-          <span class="mb-2 block font-serif text-sm font-medium" aria-hidden="true">Description</span>
-          <DescriptionEditor
-            id="field-description"
-            v-model="form.description"
-            label="Description"
-            placeholder="Something more?"
-          />
-        </div>
+      <fieldset :disabled="form.processing" class="contents">
+        <input
+          :id="`${formId}-name`"
+          v-model="form.name"
+          type="text"
+          autocomplete="off"
+          aria-label="Name"
+          placeholder="Task name..."
+          :aria-invalid="form.errors.name ? true : undefined"
+          :aria-describedby="form.errors.name ? errorSummaryId : undefined"
+          class="w-full rounded-md border-0 bg-transparent p-4 font-serif text-2xl font-semibold disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-2 aria-invalid:ring-light-love dark:aria-invalid:ring-dark-love"
+        />
+        <DescriptionEditor
+          :id="`${formId}-description`"
+          v-model="form.description"
+          variant="task"
+          label="Description"
+          placeholder="Something more?"
+        />
         <TaskAttributes
           v-model:due-at="form.due_at"
           v-model:due-on="form.due_on"
@@ -149,30 +197,27 @@ function leave() {
           v-model:project-id="form.project_id"
           v-model:priority="form.priority"
           v-model:tag-ids="form.tag_ids"
+          :form-id="formId"
           :task="task"
           :errors="form.errors"
+          :error-summary-id="errorSummaryId"
         />
-      </div>
-
-      <div class="mt-6 flex flex-wrap items-center gap-3">
-        <AppButton v-if="task" variant="danger" size="sm" :disabled="form.processing" @click="deleting = task">
-          <IconTrashCan class="size-4" aria-hidden="true" />
-          Delete
-        </AppButton>
-        <div class="ml-auto flex gap-3">
-          <AppButton :disabled="form.processing" @click="requestClose">Cancel</AppButton>
-          <AppButton
-            type="submit"
-            variant="primary"
-            :loading="form.processing"
-            aria-keyshortcuts="Control+Enter Meta+Enter"
-          >
-            Save task
-          </AppButton>
-        </div>
-      </div>
+      </fieldset>
     </form>
-  </AppModal>
+
+    <template v-if="task" #actions>
+      <button
+        type="button"
+        :disabled="form.processing"
+        aria-label="Delete task"
+        title="Delete task"
+        class="flex size-10 rotate-2 cursor-pointer items-center justify-center rounded-md border-2 border-transparent bg-light-base text-light-love shadow-[0_0_1em_#00000044] transition duration-160 ease-(--ease-out-strong) hover:scale-105 hover:rotate-0 enabled:active:scale-97 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:active:scale-100 dark:bg-dark-base dark:text-dark-love"
+        @click="deleting = task"
+      >
+        <IconTrashCan class="size-5" aria-hidden="true" />
+      </button>
+    </template>
+  </TaskModal>
 
   <UnsavedChangesDialog
     :open="closing || guard.confirming.value"

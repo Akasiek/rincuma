@@ -25,6 +25,29 @@ async fn users_create_a_project(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
+async fn creating_a_project_flashes_its_id(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    let page = app
+        .post("/projects")
+        .acting_as(&user)
+        .from("/inbox")
+        .form([("name", "Home")])
+        .follow_redirects()
+        .await
+        .assert_inertia();
+
+    let created = Project::query()
+        .filter(Project::user_id.eq(user.id))
+        .first()
+        .await?
+        .expect("the project is created");
+    page.flash("created_id", created.id);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn an_empty_description_and_color_are_saved_as_none(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 

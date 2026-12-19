@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import AppButton from '@/components/ui/AppButton.vue';
 import AppModal from '@/components/ui/AppModal.vue';
 import AppSelect from '@/components/ui/AppSelect.vue';
+import NumberInput from '@/components/ui/NumberInput.vue';
 import { dueReference, ordinals, recurrenceSummary, weekdays } from '@/lib/recurrence';
 import type { RecurrenceEnd, RecurrenceFrequency, RecurrenceRule } from '@/types/task';
 import IconRenew from '~icons/carbon/renew';
@@ -124,19 +125,18 @@ function remove() {
     :id="id"
     type="button"
     :disabled="!!disabledHint"
-    :title="disabledHint ?? summary ?? 'Repeat'"
+    :title="disabledHint ?? `Repeat: ${summary ?? 'Does not repeat'}`"
     :aria-label="disabledHint ? `Repeat: ${disabledHint}` : `Repeat: ${summary ?? 'Does not repeat'}`"
     :aria-describedby="describedby"
     :class="
       rule
-        ? 'border-light-pine text-light-pine dark:border-dark-pine dark:text-dark-pine'
-        : 'border-light-highlight-med dark:border-dark-highlight-med'
+        ? 'bg-light-pine/10 text-light-pine hover:bg-light-pine/20 dark:bg-dark-pine/10 dark:text-dark-pine dark:hover:bg-dark-pine/20'
+        : 'text-light-subtle hover:bg-light-highlight-med dark:text-dark-subtle dark:hover:bg-dark-highlight-med'
     "
-    class="flex max-w-[50%] shrink-0 cursor-pointer items-center gap-2 rounded-md border-2 bg-light-surface px-3 py-2 font-sans text-sm hover:bg-light-highlight-low disabled:cursor-not-allowed disabled:opacity-50 dark:bg-dark-surface dark:hover:bg-dark-highlight-low"
+    class="flex shrink-0 cursor-pointer items-center justify-center rounded-md border-2 border-transparent px-2.5 py-1.5 disabled:cursor-not-allowed disabled:opacity-50"
     @click="show"
   >
-    <IconRenew class="size-4 shrink-0" aria-hidden="true" />
-    <span class="truncate">{{ summary ?? 'Repeat' }}</span>
+    <IconRenew class="size-5 shrink-0" aria-hidden="true" />
   </button>
 
   <AppModal :open="open" title="Repeat task" @close="open = false">
@@ -144,7 +144,7 @@ function remove() {
       <div>
         <label :for="`${id}-interval`" class="mb-2 block font-serif text-sm font-medium">Repeat every</label>
         <div class="grid grid-cols-2 gap-3">
-          <input :id="`${id}-interval`" v-model.number="draft.interval" type="number" min="1" :class="inputClass" />
+          <NumberInput :id="`${id}-interval`" v-model="draft.interval" :min="1" />
           <AppSelect
             :model-value="draft.frequency"
             :options="frequencies"

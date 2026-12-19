@@ -18,7 +18,7 @@ use crate::models::task_series::RecurrenceRule;
 #[laravel::input(fills = Task)]
 #[validate(authenticated)]
 pub struct SaveTask {
-    #[validate(required, max_length(255))]
+    #[validate(required.message("Enter a task name."), max_length(255).message("Task name must not exceed 255 bytes."))]
     name: String,
     description: Option<String>,
     #[serde(default)]

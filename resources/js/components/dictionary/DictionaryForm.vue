@@ -11,7 +11,8 @@ import type { DictionaryKind, Project, Tag } from '@/types/dictionary';
 
 /** `record` is the project or tag to edit; without one the form creates a new one. */
 const props = defineProps<{ kind: DictionaryKind; open: boolean; record: Project | Tag | null }>();
-const emit = defineEmits<{ close: [] }>();
+/** `created` reports the id of a new project or tag, so a select can pick it. */
+const emit = defineEmits<{ close: []; created: [id: number] }>();
 const form = useForm({ name: '', description: null as string | null, color: null as string | null });
 const confirming = ref(false);
 const title = computed(() => `${props.record ? 'Edit' : 'New'} ${props.kind}`);
@@ -40,7 +41,13 @@ function submit() {
   if (record) {
     form.put(`/${props.kind}s/${record.id}`, options);
   } else {
-    form.post(`/${props.kind}s`, options);
+    form.post(`/${props.kind}s`, { ...options, onFlash: reportCreated });
+  }
+}
+
+function reportCreated(flash: { created_id?: number }) {
+  if (flash.created_id) {
+    emit('created', flash.created_id);
   }
 }
 

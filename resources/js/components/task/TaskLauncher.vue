@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/vue3';
 import { onKeyStroke } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import TaskForm, { type TaskDefaults } from '@/components/task/TaskForm.vue';
+import ShortcutKey from '@/components/ui/ShortcutKey.vue';
 import IconAdd from '~icons/carbon/add';
 
 /** The floating "Add task" button and its C shortcut. */
@@ -50,7 +51,7 @@ onKeyStroke(
   >
     <IconAdd class="size-6" aria-hidden="true" />
     <span>Add task</span>
-    <kbd class="ml-1 rounded-sm border border-current/40 px-1.5 font-sans text-xs" aria-hidden="true">C</kbd>
+    <ShortcutKey shortcut="C" class="ml-1" />
   </button>
   <TaskForm :open="open" :task="null" :defaults="defaults" @close="open = false" @saved="open = false" />
 </template>

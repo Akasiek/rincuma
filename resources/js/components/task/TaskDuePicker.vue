@@ -110,11 +110,12 @@ function save(at: string | null, on: string | null) {
     type="button"
     :aria-describedby="describedby"
     :aria-label="label ? `Change due date: ${label}` : 'Set due date'"
-    class="flex w-full cursor-pointer items-center gap-2 rounded-md border-2 border-light-highlight-med bg-light-surface px-3 py-2 text-left font-sans text-sm hover:bg-light-highlight-low dark:border-dark-highlight-med dark:bg-dark-surface dark:hover:bg-dark-highlight-low"
+    :title="label ?? 'Set due date'"
+    class="flex max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-md border-2 border-transparent bg-light-gold/10 px-2.5 py-1.5 text-light-gold transition-colors hover:bg-light-gold/20 dark:bg-dark-gold/10 dark:text-dark-gold dark:hover:bg-dark-gold/20"
     @click="show"
   >
-    <IconCalendar class="size-4 shrink-0" aria-hidden="true" />
-    <span :class="{ 'text-light-subtle dark:text-dark-subtle': !label }">{{ label ?? 'No due date' }}</span>
+    <IconCalendar class="size-5 shrink-0" aria-hidden="true" />
+    <span v-if="label" class="min-w-0 truncate font-sans text-sm text-light-text dark:text-dark-text">{{ label }}</span>
   </button>
 
   <AppModal :open="open" title="Due date" @close="open = false">

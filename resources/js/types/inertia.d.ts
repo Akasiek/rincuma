@@ -12,6 +12,8 @@ declare module '@inertiajs/core' {
     };
     flashDataType: {
       toast?: string;
+      /** The id of a project or tag a request just created. */
+      created_id?: number;
       task_completed?: CompletedTask;
       task_deleted?: DeletedTask;
     };

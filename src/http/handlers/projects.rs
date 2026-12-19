@@ -56,7 +56,7 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(input): Valid<SaveProject>,
 ) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
+    let created = db::transaction(async |_| {
         let projects = Project::owned_by(user.id);
         unique_name::ensure_available(&user, projects, &input.name, NAME_TAKEN).await?;
         create!(Project {
@@ -67,6 +67,8 @@ pub async fn store(
     })
     .await?;
     inertia::flash("toast", format!("Project “{}” created.", input.name))?;
+    // The task form selects the new project right away.
+    inertia::flash("created_id", created.id)?;
 
     Ok(Redirect::back())
 }
