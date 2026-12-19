@@ -4,6 +4,9 @@
 set -e
 cd /app
 
+# A named volume starts with the image's storage tree, but an empty bind mount hides it.
+mkdir -p storage/app storage/logs
+
 key_file=storage/app/.app_key
 if [ -z "$APP_KEY" ] && [ ! -s "$key_file" ]; then
     (umask 077 && ./rincuma-laravel key:generate --show > "$key_file")
