@@ -1,7 +1,10 @@
 use laravel::http::client::{self, reqwest};
 use laravel::notification;
+use laravel::notification::Receives;
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
+
+use crate::models::notification_settings::{NotificationProvider, NotificationSettings};
 
 #[derive(Clone, Copy)]
 pub struct Ntfy;
@@ -41,5 +44,18 @@ impl Ntfy {
         request.ensure_successful().await?;
 
         Ok(())
+    }
+}
+
+/// Saved ntfy settings are reachable whether reminders are on or not, so a test can go out before
+/// they are turned on. The reminder scan picks only enabled settings.
+impl Receives<Ntfy> for NotificationSettings {
+    fn route(&self) -> Option<NtfyRoute> {
+        let is_ntfy = self.provider == NotificationProvider::Ntfy;
+
+        is_ntfy.then(|| NtfyRoute {
+            url: self.url.clone(),
+            authorization: self.authorization.as_deref().cloned(),
+        })
     }
 }

@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import NotificationAuthorizationField from '@/components/settings/NotificationAuthorizationField.vue';
 import NotificationProviderField from '@/components/settings/NotificationProviderField.vue';
 import NotificationReminderSwitch from '@/components/settings/NotificationReminderSwitch.vue';
+import NotificationTestButton from '@/components/settings/NotificationTestButton.vue';
 import NotificationTopicField from '@/components/settings/NotificationTopicField.vue';
 import AppButton from '@/components/ui/AppButton.vue';
 import UnsavedChangesDialog from '@/components/ui/UnsavedChangesDialog.vue';
@@ -20,6 +21,7 @@ const connection = useForm({
   remove_authorization: false,
 });
 const canSave = computed(() => connection.isDirty || !props.settings);
+const canTest = computed(() => !!props.settings && !connection.isDirty && !connection.processing);
 const guarded = computed(() => connection);
 const guard = useUnsavedChangesGuard([guarded], '/settings/notifications');
 
@@ -96,6 +98,7 @@ function submit() {
         <AppButton size="sm" :disabled="connection.processing || !connection.isDirty" @click="fill">
           Discard changes
         </AppButton>
+        <NotificationTestButton :disabled="!canTest" />
       </div>
     </div>
   </section>

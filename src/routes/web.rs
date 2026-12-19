@@ -2,7 +2,7 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    home, navigation_preferences, notification_settings, projects, settings, tags, tasks, views,
+    home, navigation_preferences, notification_settings, notification_tests, projects, settings, tags, tasks, views,
 };
 use crate::routes::auth;
 
@@ -25,6 +25,7 @@ pub fn routes(route: &mut Router) {
         route.put("/settings/notifications", notification_settings::update);
         route.post("/settings/notifications/enabled", notification_settings::enable);
         route.delete("/settings/notifications/enabled", notification_settings::disable);
+        route.post("/settings/notifications/test", notification_tests::store);
         route.put(
             "/preferences/navigation/sections",
             navigation_preferences::update_section,

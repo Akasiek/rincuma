@@ -1,8 +1,7 @@
 use laravel::notification;
-use laravel::notification::Receives;
 
-use crate::models::notification_settings::{NotificationProvider, NotificationSettings};
-use crate::notifications::ntfy::{Ntfy, NtfyMessage, NtfyRoute};
+use crate::models::notification_settings::NotificationSettings;
+use crate::notifications::ntfy::{Ntfy, NtfyMessage};
 
 /// One reminder for the tasks a user has due in the same minute.
 pub struct TasksDue {
@@ -24,16 +23,5 @@ impl TasksDue {
             title,
             body: self.names.join("\n"),
         }
-    }
-}
-
-impl Receives<Ntfy> for NotificationSettings {
-    fn route(&self) -> Option<NtfyRoute> {
-        let reachable = self.enabled && self.provider == NotificationProvider::Ntfy;
-
-        reachable.then(|| NtfyRoute {
-            url: self.url.clone(),
-            authorization: self.authorization.as_deref().cloned(),
-        })
     }
 }

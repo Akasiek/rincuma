@@ -233,6 +233,72 @@ async fn reminders_turn_on_only_after_a_topic_is_saved(app: Application) -> lara
     Ok(())
 }
 
+async fn send_test(app: &Application, user: &User) -> TestResponse {
+    app.post("/settings/notifications/test")
+        .acting_as(user)
+        .from("/settings/notifications")
+        .await
+}
+
+#[laravel::test]
+async fn a_test_goes_to_the_saved_topic_while_reminders_are_off(app: Application) -> laravel::Result<()> {
+    let http = client::fake();
+    let user = User::factory().create().await?;
+    create!(NotificationSettings {
+        user_id: user.id,
+        provider: NotificationProvider::Ntfy,
+        url: TOPIC,
+        authorization: Some(SECRET),
+    })
+    .await?;
+
+    app.post("/settings/notifications/test")
+        .acting_as(&user)
+        .from("/settings/notifications")
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .flash("toast", "Test notification sent.");
+
+    http.assert_sent_count(1);
+    http.assert_sent(|request| {
+        request.url() == TOPIC
+            && request.has_header("title", "Rincuma test")
+            && request.has_header("authorization", SECRET)
+            && request.body() == b"Task reminders will arrive here."
+    });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_test_needs_a_saved_topic(app: Application) -> laravel::Result<()> {
+    let http = client::fake();
+    let user = User::factory().create().await?;
+
+    send_test(&app, &user)
+        .await
+        .assert_invalid_messages(&[("test", "Save a topic URL first.")]);
+
+    http.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_failed_test_says_so(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with("ntfy.example.com/*", 401);
+    let user = User::factory().create().await?;
+    reminders_on(&user, TOPIC).await?;
+
+    send_test(&app, &user)
+        .await
+        .assert_invalid_messages(&[("test", "The test notification failed.")]);
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn guests_cannot_change_notification_settings(app: Application) {
     app.get("/settings/notifications").await.assert_redirect_to("/login");
@@ -244,6 +310,9 @@ async fn guests_cannot_change_notification_settings(app: Application) {
         .await
         .assert_redirect_to("/login");
     app.delete("/settings/notifications/enabled")
+        .await
+        .assert_redirect_to("/login");
+    app.post("/settings/notifications/test")
         .await
         .assert_redirect_to("/login");
     app.assert_database_empty("notification_settings").await;
