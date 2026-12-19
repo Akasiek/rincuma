@@ -41,10 +41,10 @@ const personalItems = [{ href: '/settings', icon: IconSettings, label: 'Settings
     </AppScrollArea>
 
     <div
-      class="shrink-0 border-t border-light-highlight-med px-3 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] dark:border-dark-highlight-med"
+      class="shrink-0 space-y-1 border-t border-light-highlight-med px-3 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] dark:border-dark-highlight-med"
     >
       <NavigationLinks label="Personal navigation" :items="personalItems" @navigate="emit('navigate')" />
-      <ProfileMenu class="mt-1" />
+      <ProfileMenu />
     </div>
   </div>
 </template>

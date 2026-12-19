@@ -3,6 +3,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { useDark, useToggle } from '@vueuse/core';
 import {
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuPortal,
@@ -58,25 +59,27 @@ const itemClass =
           <span class="mt-1 block truncate font-sans text-xs">{{ email }}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator class="my-1 h-px bg-light-highlight-med dark:bg-dark-highlight-med" />
-        <DropdownMenuItem as-child :class="itemClass">
-          <Link href="/profile/edit">
-            <IconUserProfile class="size-4 shrink-0" aria-hidden="true" />
-            Edit profile
-          </Link>
-        </DropdownMenuItem>
-        <!-- Keeps the menu open so the theme change is visible right away. -->
-        <DropdownMenuItem :class="itemClass" @select.prevent="toggleDark()">
-          <component :is="isDark ? IconSun : IconMoon" class="size-4 shrink-0" aria-hidden="true" />
-          {{ isDark ? 'Light theme' : 'Dark theme' }}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          :class="itemClass"
-          class="text-light-love dark:text-dark-love"
-          @select="router.post('/logout')"
-        >
-          <IconLogout class="size-4 shrink-0" aria-hidden="true" />
-          Log out
-        </DropdownMenuItem>
+        <DropdownMenuGroup class="space-y-1">
+          <DropdownMenuItem as-child :class="itemClass">
+            <Link href="/profile/edit">
+              <IconUserProfile class="size-4 shrink-0" aria-hidden="true" />
+              Edit profile
+            </Link>
+          </DropdownMenuItem>
+          <!-- Keeps the menu open so the theme change is visible right away. -->
+          <DropdownMenuItem :class="itemClass" @select.prevent="toggleDark()">
+            <component :is="isDark ? IconSun : IconMoon" class="size-4 shrink-0" aria-hidden="true" />
+            {{ isDark ? 'Light theme' : 'Dark theme' }}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            :class="itemClass"
+            class="text-light-love dark:text-dark-love"
+            @select="router.post('/logout')"
+          >
+            <IconLogout class="size-4 shrink-0" aria-hidden="true" />
+            Log out
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenuPortal>
   </DropdownMenuRoot>
