@@ -11,7 +11,8 @@ declare module '@inertiajs/core' {
       sidebar: Sidebar | null;
     };
     flashDataType: {
-      toast?: string;
+      /** Set by src/http/toast.rs, e.g. "Project created" over the project's name. */
+      toast?: { title: string; description?: string };
       /** The id of a project or tag a request just created. */
       created_id?: number;
       task_completed?: CompletedTask;

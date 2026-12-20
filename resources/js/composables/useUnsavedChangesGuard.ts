@@ -1,11 +1,11 @@
 import type { PendingVisit } from '@inertiajs/core';
 import { router } from '@inertiajs/vue3';
-import { nextTick, onBeforeUnmount, ref, type Ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, type Ref } from 'vue';
 
 /** What the guard reads from an Inertia `<Form>` ref or a `useForm` form. */
 type GuardedForm = { isDirty: boolean; processing: boolean };
 
-/** Holds back navigation away from the page while any form is dirty or saving. */
+/** Holds back navigation away from the page while any form is dirty or saving. A visit held by a save continues on its own once the save is done. */
 export function useUnsavedChangesGuard(forms: Readonly<Ref<GuardedForm | null>>[], savePath: string) {
   const confirming = ref(false);
   let blockedVisit: PendingVisit | null = null;
@@ -26,7 +26,7 @@ export function useUnsavedChangesGuard(forms: Readonly<Ref<GuardedForm | null>>[
     }
 
     blockedVisit = visit;
-    confirming.value = !isSaving();
+    confirming.value = true;
     event.preventDefault();
   });
 
@@ -55,6 +55,11 @@ export function useUnsavedChangesGuard(forms: Readonly<Ref<GuardedForm | null>>[
 
   function leave() {
     const visit = blockedVisit;
+
+    if (isSaving()) {
+      return;
+    }
+
     stay();
 
     if (!visit) {
@@ -75,5 +80,5 @@ export function useUnsavedChangesGuard(forms: Readonly<Ref<GuardedForm | null>>[
     });
   }
 
-  return { confirming, resume, stay, leave };
+  return { confirming, saving: computed(isSaving), resume, stay, leave };
 }

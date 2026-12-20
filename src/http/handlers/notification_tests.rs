@@ -1,8 +1,8 @@
-use laravel::inertia;
 use laravel::notification;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
+use crate::http::toast;
 use crate::models::User;
 use crate::models::notification_settings::NotificationSettings;
 use crate::notifications::ConnectionTest;
@@ -16,7 +16,7 @@ pub async fn store(Authenticated(user): Authenticated<User>) -> laravel::Result<
         tracing::warn!(user.id = user.id, %error, "Test notification failed");
         invalid!(test => "The test notification failed. Check the topic URL and authorization.");
     }
-    inertia::flash("toast", "Test notification sent.")?;
+    toast::flash("Test notification sent")?;
 
     Ok(Redirect::back())
 }

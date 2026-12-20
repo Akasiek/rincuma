@@ -74,7 +74,7 @@ async fn email_change_is_normalized_and_logs_out_only_other_devices(app: Applica
         .assert_ok()
         .assert_authenticated_as(&user)
         .assert_inertia()
-        .flash("toast", "Email updated.")
+        .flash("toast.title", "Email updated")
         .equals("auth.user.email", "new@example.com");
 
     app.assert_database_has("users", json!({ "id": user.id, "email": "new@example.com" }))
@@ -162,7 +162,7 @@ async fn password_change_logs_out_only_other_devices(app: Application) -> larave
         .assert_ok()
         .assert_authenticated_as(&user)
         .assert_inertia()
-        .flash("toast", "Password updated.");
+        .flash("toast.title", "Password updated");
 
     assert_logged_in(&app, &saved).await;
     assert_logged_out(&app, &phone).await;

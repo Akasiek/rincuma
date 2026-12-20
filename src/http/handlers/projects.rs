@@ -6,6 +6,7 @@ use laravel::prelude::*;
 use crate::helpers::task_group::TaskGroups;
 use crate::http::handlers::tasks::{self, Editor};
 use crate::http::time_zone;
+use crate::http::toast;
 use crate::http::unique_name;
 use crate::models::User;
 use crate::models::project::{Project, ProjectPolicy};
@@ -66,7 +67,7 @@ pub async fn store(
         .await
     })
     .await?;
-    inertia::flash("toast", format!("Project “{}” created.", input.name))?;
+    toast::flash_about("Project created", &input.name)?;
     // The task form selects the new project right away.
     inertia::flash("created_id", created.id)?;
 
@@ -85,7 +86,7 @@ pub async fn update(
         update!(project { ..&input }).await
     })
     .await?;
-    inertia::flash("toast", format!("Project “{}” updated.", project.name))?;
+    toast::flash_about("Project updated", &project.name)?;
 
     Ok(Redirect::back())
 }
@@ -101,16 +102,16 @@ pub async fn update_archived(
     })
     .await?;
     let change = if input.archived { "archived" } else { "unarchived" };
-    inertia::flash("toast", format!("Project “{}” {change}.", project.name))?;
+    toast::flash_about(&format!("Project {change}"), &project.name)?;
 
     Ok(Redirect::back())
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, project: Project) -> laravel::Result<Redirect> {
     user.authorize(ProjectPolicy::manage, &project).await?;
-    let message = format!("Project “{}” deleted.", project.name);
+    let name = project.name.clone();
     project.delete().await?;
-    inertia::flash("toast", message)?;
+    toast::flash_about("Project deleted", &name)?;
 
     Ok(Redirect::back())
 }

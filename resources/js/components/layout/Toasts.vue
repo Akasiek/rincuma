@@ -20,7 +20,7 @@ onBeforeUnmount(
   router.on('flash', (event) => {
     const { toast, task_completed, task_deleted } = event.detail.flash;
     if (toast) {
-      add({ title: toast });
+      add(toast);
     }
     if (task_completed) {
       showCompleted(task_completed);
@@ -38,7 +38,7 @@ onBeforeUnmount(
     :key="toast.id"
     :toast="toast"
     v-slot="{ remaining, duration }"
-    class="pointer-events-auto relative flex items-center gap-3 overflow-hidden rounded-md border-2 border-light-highlight-med bg-light-surface p-4 font-sans text-sm text-light-text shadow-lg data-[status=error]:border-light-love dark:border-dark-highlight-med dark:bg-dark-surface dark:text-dark-text dark:data-[status=error]:border-dark-love"
+    class="app-toast pointer-events-auto relative flex items-center gap-3 overflow-hidden rounded-md border-2 border-light-highlight-med bg-light-surface p-4 font-sans text-sm text-light-text shadow-lg data-[status=error]:border-light-love dark:border-dark-highlight-med dark:bg-dark-surface dark:text-dark-text dark:data-[status=error]:border-dark-love"
   >
     <div class="min-w-0 flex-1">
       <ToastTitle class="font-medium" />
@@ -70,3 +70,60 @@ onBeforeUnmount(
     class="pointer-events-none fixed top-4 right-4 z-70 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm flex-col gap-2 outline-none sm:top-6 sm:right-6"
   />
 </template>
+
+<style>
+.app-toast[data-state='open'] {
+  animation: toast-in 200ms var(--ease-out-strong);
+}
+
+.app-toast[data-state='closed'] {
+  animation: toast-out 150ms var(--ease-out-strong) forwards;
+}
+
+.app-toast[data-swipe='move'] {
+  animation: none;
+  transform: translateX(var(--reka-toast-swipe-move-x));
+}
+
+.app-toast[data-swipe='cancel'] {
+  animation: none;
+  transform: translateX(0);
+  transition: transform 150ms var(--ease-out-strong);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes toast-out {
+  from {
+    opacity: 1;
+    transform: translateX(var(--reka-toast-swipe-end-x, 0px));
+  }
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--reka-toast-swipe-end-x, 0px) + 1.5rem));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-toast[data-state='open'] {
+    animation-name: motion-fade-in;
+  }
+
+  .app-toast[data-state='closed'] {
+    animation-name: motion-fade-out;
+  }
+
+  .app-toast[data-swipe='cancel'] {
+    transition: none;
+  }
+}
+</style>

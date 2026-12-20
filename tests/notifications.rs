@@ -259,7 +259,7 @@ async fn a_test_goes_to_the_saved_topic_while_reminders_are_off(app: Application
         .await
         .assert_ok()
         .assert_inertia()
-        .flash("toast", "Test notification sent.");
+        .flash("toast.title", "Test notification sent");
 
     http.assert_sent_count(1);
     http.assert_sent(|request| {

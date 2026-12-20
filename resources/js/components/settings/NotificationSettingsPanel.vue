@@ -105,7 +105,7 @@ function submit() {
 
   <UnsavedChangesDialog
     :open="guard.confirming.value"
-    description="Your notification settings have changes that are not saved yet."
+    :saving="guard.saving.value"
     @stay="guard.stay"
     @leave="guard.leave"
   />

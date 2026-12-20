@@ -221,10 +221,9 @@ function leave() {
 
   <UnsavedChangesDialog
     :open="closing || guard.confirming.value"
-    description="This task has changes that are not saved yet."
-    leave-label="Discard changes"
+    :saving="guard.saving.value"
     @stay="stay"
     @leave="leave"
   />
-  <TaskDeleteDialog :task="deleting" @close="deleting = null" />
+  <TaskDeleteDialog :task="deleting" :dirty="form.isDirty" @close="deleting = null" />
 </template>

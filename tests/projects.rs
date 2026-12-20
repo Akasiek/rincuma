@@ -25,7 +25,7 @@ async fn users_create_a_project(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
-async fn creating_a_project_flashes_its_id(app: Application) -> laravel::Result<()> {
+async fn creating_a_project_flashes_its_id_and_a_toast(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
     let page = app
@@ -42,7 +42,9 @@ async fn creating_a_project_flashes_its_id(app: Application) -> laravel::Result<
         .first()
         .await?
         .expect("the project is created");
-    page.flash("created_id", created.id);
+    page.flash("created_id", created.id)
+        .flash("toast.title", "Project created")
+        .flash("toast.description", "Home");
 
     Ok(())
 }

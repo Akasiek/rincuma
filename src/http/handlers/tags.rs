@@ -6,6 +6,7 @@ use laravel::prelude::*;
 use crate::helpers::task_group::TaskGroups;
 use crate::http::handlers::tasks::{self, Editor};
 use crate::http::time_zone;
+use crate::http::toast;
 use crate::http::unique_name;
 use crate::models::User;
 use crate::models::tag::{Tag, TagPolicy};
@@ -58,7 +59,7 @@ pub async fn store(
         .await
     })
     .await?;
-    inertia::flash("toast", format!("Tag “{}” created.", input.name))?;
+    toast::flash_about("Tag created", &input.name)?;
     // The task form selects the new tag right away.
     inertia::flash("created_id", created.id)?;
 
@@ -77,7 +78,7 @@ pub async fn update(
         update!(tag { ..&input }).await
     })
     .await?;
-    inertia::flash("toast", format!("Tag “{}” updated.", tag.name))?;
+    toast::flash_about("Tag updated", &tag.name)?;
 
     Ok(Redirect::back())
 }
@@ -85,9 +86,9 @@ pub async fn update(
 /// The `task_tags` foreign key removes the tag's task links.
 pub async fn destroy(Authenticated(user): Authenticated<User>, tag: Tag) -> laravel::Result<Redirect> {
     user.authorize(TagPolicy::manage, &tag).await?;
-    let message = format!("Tag “{}” deleted.", tag.name);
+    let name = tag.name.clone();
     tag.delete().await?;
-    inertia::flash("toast", message)?;
+    toast::flash_about("Tag deleted", &name)?;
 
     Ok(Redirect::back())
 }

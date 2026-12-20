@@ -106,11 +106,5 @@ function discard() {
     </form>
   </AppModal>
 
-  <UnsavedChangesDialog
-    :open="confirming"
-    :description="`This ${kind} has changes that are not saved yet.`"
-    leave-label="Discard changes"
-    @stay="confirming = false"
-    @leave="discard"
-  />
+  <UnsavedChangesDialog :open="confirming" @stay="confirming = false" @leave="discard" />
 </template>

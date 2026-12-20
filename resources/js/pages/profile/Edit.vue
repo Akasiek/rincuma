@@ -88,5 +88,10 @@ const guard = useUnsavedChangesGuard([emailForm, passwordForm], '/profile/');
     </Form>
   </div>
 
-  <UnsavedChangesDialog :open="guard.confirming.value" @stay="guard.stay" @leave="guard.leave" />
+  <UnsavedChangesDialog
+    :open="guard.confirming.value"
+    :saving="guard.saving.value"
+    @stay="guard.stay"
+    @leave="guard.leave"
+  />
 </template>

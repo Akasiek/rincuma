@@ -9,6 +9,7 @@ use serde_json::json;
 
 use crate::http::recurrence;
 use crate::http::time_zone::ViewerTimeZone;
+use crate::http::toast;
 use crate::models::User;
 use crate::models::project::Project;
 use crate::models::tag::Tag;
@@ -109,7 +110,7 @@ pub async fn store(
         recurrence::apply_rule(&mut task, None, input.recurrence.as_ref(), &time_zone).await
     })
     .await?;
-    inertia::flash("toast", format!("Task “{}” created.", input.name))?;
+    toast::flash_about("Task created", &input.name)?;
 
     Ok(Redirect::back())
 }
@@ -138,7 +139,7 @@ pub async fn update(
         recurrence::apply_rule(&mut task, series, input.recurrence.as_ref(), &time_zone).await
     })
     .await?;
-    inertia::flash("toast", format!("Task “{}” updated.", task.name))?;
+    toast::flash_about("Task updated", &task.name)?;
 
     Ok(Redirect::back())
 }
@@ -173,7 +174,7 @@ pub async fn reopen(Authenticated(user): Authenticated<User>, task: Task) -> lar
     user.authorize(TaskPolicy::manage, &task).await?;
 
     recurrence::reopen_task(&task).await?;
-    inertia::flash("toast", format!("Task “{}” reopened.", task.name))?;
+    toast::flash_about("Task reopened", &task.name)?;
 
     Ok(Redirect::back())
 }
@@ -200,7 +201,7 @@ pub async fn restore(
 ) -> laravel::Result<Redirect> {
     user.authorize(TaskPolicy::restore, &task).await?;
     recurrence::restore_task(&task, |task| ensure_restorable(task, input.deleted_at)).await?;
-    inertia::flash("toast", format!("Task “{}” restored.", task.name))?;
+    toast::flash_about("Task restored", &task.name)?;
 
     Ok(Redirect::back())
 }

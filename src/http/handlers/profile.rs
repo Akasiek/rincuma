@@ -5,6 +5,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::http::login_email;
+use crate::http::toast;
 use crate::models::User;
 
 #[laravel::input]
@@ -35,14 +36,14 @@ pub async fn update_email(
 ) -> laravel::Result<Redirect> {
     update!(user { email: &form.email }).await?;
     login_email::remember(&session, &user);
-    inertia::flash("toast", "Email updated.")?;
+    toast::flash("Email updated")?;
 
     Ok(Redirect::back())
 }
 
 pub async fn update_password(auth: Auth<User>, Valid(form): Valid<UpdatePassword>) -> laravel::Result<Redirect> {
     auth.update_password(&form.password).await?;
-    inertia::flash("toast", "Password updated.")?;
+    toast::flash("Password updated")?;
 
     Ok(Redirect::back())
 }

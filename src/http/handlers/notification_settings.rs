@@ -1,10 +1,10 @@
 use laravel::http::client::reqwest::Url;
 use laravel::http::client::reqwest::header::HeaderValue;
-use laravel::inertia;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
+use crate::http::toast;
 use crate::models::User;
 use crate::models::notification_settings::{NotificationProvider, NotificationSettings};
 
@@ -58,7 +58,7 @@ pub async fn update(
             .await?;
         }
     }
-    inertia::flash("toast", "Notification settings saved.")?;
+    toast::flash("Notification settings saved")?;
 
     Ok(Redirect::back())
 }
@@ -68,7 +68,7 @@ pub async fn enable(Authenticated(user): Authenticated<User>) -> laravel::Result
         invalid!(enabled => "Save a topic URL first.");
     };
     update!(settings { enabled: true }).await?;
-    inertia::flash("toast", "Task reminders turned on.")?;
+    toast::flash("Task reminders turned on")?;
 
     Ok(Redirect::back())
 }
@@ -77,7 +77,7 @@ pub async fn disable(Authenticated(user): Authenticated<User>) -> laravel::Resul
     if let Some(mut settings) = NotificationSettings::of(user.id).await? {
         update!(settings { enabled: false }).await?;
     }
-    inertia::flash("toast", "Task reminders turned off.")?;
+    toast::flash("Task reminders turned off")?;
 
     Ok(Redirect::back())
 }
