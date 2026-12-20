@@ -1,22 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import TaskMetadataDue from '@/components/task/TaskMetadataDue.vue';
-import TaskMetadataRepeat from '@/components/task/TaskMetadataRepeat.vue';
 import { priorities } from '@/lib/priorities';
-import { activeRecurrenceRule } from '@/lib/recurrence';
 import type { Task } from '@/types/task';
 import IconFlag from '~icons/carbon/flag';
 import IconFolder from '~icons/carbon/folder';
 
 const { task } = defineProps<{ task: Task }>();
 const priority = computed(() => priorities[task.priority]);
-const recurrenceRule = computed(() => activeRecurrenceRule(task));
-const hasMetadata = computed(() => {
-  const isDue = !!task.due_at || !!task.due_on;
-  const hasPriority = task.priority !== 'none';
-
-  return isDue || !!recurrenceRule.value || task.tags.length > 0 || !!task.project || hasPriority;
-});
+const hasPriority = computed(() => task.priority !== 'none');
+const hasMetadata = computed(() => task.tags.length > 0 || !!task.project || hasPriority.value);
 const tint = (color: string | null) => ({
   backgroundColor: `color-mix(in srgb, ${color || 'currentColor'} 8%, transparent)`,
 });
@@ -27,8 +19,6 @@ const tint = (color: string | null) => ({
     v-if="hasMetadata"
     class="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1.5 pt-0.5 text-[11px] leading-5 sm:max-w-[45%] sm:justify-end"
   >
-    <TaskMetadataDue :task="task" />
-    <TaskMetadataRepeat v-if="recurrenceRule" :rule="recurrenceRule" />
     <span
       v-for="tag in task.tags"
       :key="tag.id"
@@ -53,12 +43,7 @@ const tint = (color: string | null) => ({
       <IconFolder :style="{ color: task.project.color || undefined }" class="size-3 shrink-0" aria-hidden="true" />
       <span class="max-w-36 truncate font-sans">{{ task.project.name }}</span>
     </span>
-    <span
-      v-if="task.priority !== 'none'"
-      :class="priority.color"
-      :title="`${priority.label} priority`"
-      class="flex items-center"
-    >
+    <span v-if="hasPriority" :class="priority.color" :title="`${priority.label} priority`" class="flex items-center">
       <IconFlag class="size-3.5" aria-hidden="true" />
       <span class="sr-only">{{ priority.label }} priority</span>
     </span>

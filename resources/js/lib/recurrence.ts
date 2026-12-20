@@ -33,13 +33,13 @@ export function activeRecurrenceRule(task: Task): RecurrenceRule | null {
   return { frequency, interval, ends, ends_on, ends_after, weekdays, month_ordinal, month_weekday };
 }
 
-/** Like "Every 2 weeks on Mon, Wed" or "Every month on the last Friday". */
+/** Like "Every 2 weeks on Monday, Wednesday" or "Every month on the last Friday". */
 export function recurrenceSummary(rule: RecurrenceRule): string {
   const unit = units[rule.frequency];
   const every = rule.interval === 1 ? `Every ${unit}` : `Every ${rule.interval} ${unit}s`;
 
   if (rule.weekdays) {
-    const days = weekdays.filter((day) => rule.weekdays?.includes(day.value)).map((day) => day.label.slice(0, 3));
+    const days = weekdays.filter((day) => rule.weekdays?.includes(day.value)).map((day) => day.label);
     return `${every} on ${days.join(', ')}`;
   }
   if (rule.month_ordinal && rule.month_weekday) {

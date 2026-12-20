@@ -2,10 +2,13 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { useToastManager } from 'reka-ui';
 import { computed, ref, useId } from 'vue';
+import TaskCardDue from '@/components/task/TaskCardDue.vue';
+import TaskCardRepeat from '@/components/task/TaskCardRepeat.vue';
 import TaskCompletionButton from '@/components/task/TaskCompletionButton.vue';
 import TaskDescription from '@/components/task/TaskDescription.vue';
 import TaskMetadata from '@/components/task/TaskMetadata.vue';
 import { checklistProgress } from '@/lib/description';
+import { activeRecurrenceRule } from '@/lib/recurrence';
 import type { Task } from '@/types/task';
 import IconTextAlignLeft from '~icons/carbon/text-align-left';
 
@@ -16,6 +19,9 @@ const completing = ref(false);
 const descriptionOpen = ref(false);
 const descriptionId = useId();
 const checklist = computed(() => checklistProgress(task.description));
+const isDue = computed(() => !!task.due_at || !!task.due_on);
+const recurrenceRule = computed(() => activeRecurrenceRule(task));
+const hasSummary = computed(() => isDue.value || !!recurrenceRule.value || !!task.description);
 const editorHref = computed(() => `${page.url.split('?')[0]}?task=${task.id}`);
 
 /** Completed tasks show in lists too, so the button also reopens. */
@@ -69,7 +75,13 @@ function openEditor(event: MouseEvent) {
       <div class="min-w-0 flex-1">
         <div class="flex flex-col gap-x-5 gap-y-1.5 sm:flex-row sm:items-start">
           <div class="min-w-0 flex-1">
-            <h3 class="font-serif text-[0.9em] leading-6 font-normal wrap-anywhere">
+            <h3
+              class="font-serif text-[0.9em] leading-6 font-normal wrap-anywhere"
+              :class="{
+                'text-light-subtle line-through decoration-light-muted/50 dark:text-dark-subtle dark:decoration-dark-muted/50':
+                  task.completed_at,
+              }"
+            >
               <Link
                 :href="editorHref"
                 :only="['task']"
@@ -83,10 +95,13 @@ function openEditor(event: MouseEvent) {
               </Link>
             </h3>
             <div
-              v-if="task.description"
+              v-if="hasSummary"
               class="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.7em] leading-4 text-light-subtle dark:text-dark-subtle"
             >
+              <TaskCardDue v-if="isDue" :task="task" />
+              <TaskCardRepeat v-if="recurrenceRule" :rule="recurrenceRule" />
               <button
+                v-if="task.description"
                 type="button"
                 class="inline-flex cursor-pointer items-center gap-1 rounded-sm font-sans hover:text-light-text dark:hover:text-dark-text"
                 :aria-expanded="descriptionOpen"

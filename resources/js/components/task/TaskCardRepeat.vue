@@ -4,18 +4,15 @@ import { recurrenceSummary } from '@/lib/recurrence';
 import type { RecurrenceRule } from '@/types/task';
 import IconRenew from '~icons/carbon/renew';
 
-/** A task card's repeat badge, like "Every 2 weeks on Mon, Fri". */
+/** A task card's repeat label, like "Every 2 weeks on Monday, Friday". */
 const { rule } = defineProps<{ rule: RecurrenceRule }>();
 const summary = computed(() => recurrenceSummary(rule));
 </script>
 
 <template>
-  <span
-    :title="`Repeats: ${summary}`"
-    class="inline-flex min-w-0 items-center gap-1 text-light-subtle dark:text-dark-subtle"
-  >
+  <span class="inline-flex items-center gap-1 font-sans">
     <IconRenew class="size-3 shrink-0" aria-hidden="true" />
     <span class="sr-only">Repeats:</span>
-    <span class="max-w-40 truncate font-sans">{{ summary }}</span>
+    {{ summary }}
   </span>
 </template>

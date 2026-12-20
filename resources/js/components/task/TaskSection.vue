@@ -4,7 +4,7 @@ import type { TaskGroup } from '@/types/task';
 import IconChevronDown from '~icons/carbon/chevron-down';
 
 defineProps<{ group: TaskGroup }>();
-const collapsed = defineModel<boolean>('collapsed', { required: true });
+const collapsed = defineModel<boolean>('collapsed', { default: false });
 </script>
 
 <template>
@@ -32,13 +32,15 @@ const collapsed = defineModel<boolean>('collapsed', { required: true });
         </span>
       </button>
     </h2>
-    <!-- Collapsing shrinks the row to 0fr instead of display: none, so it can animate. -->
+    <!-- Collapsing shrinks the row to 0fr instead of display: none, so tasks keep real positions for TransitionGroup. -->
     <div :id="`group-${group.key}`" class="task-section" :data-collapsed="collapsed">
-      <ul class="min-h-0 overflow-clip [overflow-clip-margin:0.5rem]">
-        <li v-for="task in group.tasks" :key="task.id" class="min-w-0">
-          <TaskCard :task="task" />
-        </li>
-      </ul>
+      <div class="min-h-0 overflow-clip [overflow-clip-margin:0.5rem]">
+        <TransitionGroup tag="ul" name="task-list" class="relative">
+          <li v-for="task in group.tasks" :key="task.id" class="min-w-0">
+            <TaskCard :task="task" />
+          </li>
+        </TransitionGroup>
+      </div>
     </div>
   </section>
 </template>
@@ -63,6 +65,24 @@ const collapsed = defineModel<boolean>('collapsed', { required: true });
     visibility 0s 150ms;
 }
 
+/* A task leaving the list fades up in place while the tasks below slide into its slot. */
+.task-list-move {
+  transition: transform 200ms var(--ease-out-strong);
+}
+
+.task-list-leave-active {
+  position: absolute;
+  inset-inline: 0;
+  transition:
+    opacity 150ms var(--ease-out-strong),
+    transform 150ms var(--ease-out-strong);
+}
+
+.task-list-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .task-section {
     transition: opacity 200ms var(--ease-out-strong);
@@ -72,6 +92,14 @@ const collapsed = defineModel<boolean>('collapsed', { required: true });
     transition:
       opacity 150ms var(--ease-out-strong),
       visibility 0s 150ms;
+  }
+
+  .task-list-move {
+    transition: none;
+  }
+
+  .task-list-leave-to {
+    transform: none;
   }
 }
 </style>
