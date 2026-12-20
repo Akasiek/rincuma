@@ -10,9 +10,11 @@ import {
   DropdownMenuRoot,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  useToastManager,
 } from 'reka-ui';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import IconChevronSort from '~icons/carbon/chevron-sort';
+import IconCircleDash from '~icons/carbon/circle-dash';
 import IconLogout from '~icons/carbon/logout';
 import IconMoon from '~icons/carbon/moon';
 import IconSun from '~icons/carbon/sun';
@@ -23,16 +25,49 @@ const email = computed(() => page.props.auth.user?.email ?? '');
 const initial = computed(() => email.value.slice(0, 1).toUpperCase());
 const isDark = useDark();
 const toggleDark = useToggle(isDark);
+const toast = useToastManager();
+const open = ref(false);
+const loggingOut = ref(false);
+
+function showLogoutError() {
+  toast.add({ title: 'Could not log out', description: 'Please try again.', status: 'error' });
+  return false;
+}
+
+function logOut() {
+  router.post(
+    '/logout',
+    {},
+    {
+      onStart: () => {
+        loggingOut.value = true;
+      },
+      onFinish: () => {
+        loggingOut.value = false;
+      },
+      onHttpException: showLogoutError,
+      onNetworkError: showLogoutError,
+    },
+  );
+
+  // onStart runs inside router.post, so a visit that hasn't started was held by the unsaved-changes guard.
+  const heldByGuard = !loggingOut.value;
+
+  if (heldByGuard) {
+    open.value = false;
+  }
+}
 
 const itemClass =
-  'flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2.5 text-left outline-none data-highlighted:bg-light-highlight-med dark:data-highlighted:bg-dark-highlight-med';
+  'flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2.5 text-left outline-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-light-highlight-med dark:data-highlighted:bg-dark-highlight-med';
 </script>
 
 <template>
-  <DropdownMenuRoot>
+  <DropdownMenuRoot v-model:open="open">
     <DropdownMenuTrigger
       aria-label="Profile menu"
-      class="flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-md p-2 text-left hover:bg-light-highlight-med dark:hover:bg-dark-highlight-med"
+      :disabled="loggingOut"
+      class="flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-md p-2 text-left hover:bg-light-highlight-med disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-dark-highlight-med"
     >
       <span
         aria-hidden="true"
@@ -60,24 +95,31 @@ const itemClass =
         </DropdownMenuLabel>
         <DropdownMenuSeparator class="my-1 h-px bg-light-highlight-med dark:bg-dark-highlight-med" />
         <DropdownMenuGroup class="space-y-1">
-          <DropdownMenuItem as-child :class="itemClass">
+          <DropdownMenuItem as-child :disabled="loggingOut" :class="itemClass">
             <Link href="/profile/edit">
               <IconUserProfile class="size-4 shrink-0" aria-hidden="true" />
               Edit profile
             </Link>
           </DropdownMenuItem>
           <!-- Keeps the menu open so the theme change is visible right away. -->
-          <DropdownMenuItem :class="itemClass" @select.prevent="toggleDark()">
+          <DropdownMenuItem :disabled="loggingOut" :class="itemClass" @select.prevent="toggleDark()">
             <component :is="isDark ? IconSun : IconMoon" class="size-4 shrink-0" aria-hidden="true" />
-            {{ isDark ? 'Light theme' : 'Dark theme' }}
+            {{ isDark ? 'Light mode' : 'Dark mode' }}
           </DropdownMenuItem>
+          <!-- Stays open so the spinner shows until the login page loads. -->
           <DropdownMenuItem
+            :disabled="loggingOut"
             :class="itemClass"
             class="text-light-love dark:text-dark-love"
-            @select="router.post('/logout')"
+            @select.prevent="logOut"
           >
-            <IconLogout class="size-4 shrink-0" aria-hidden="true" />
-            Log out
+            <component
+              :is="loggingOut ? IconCircleDash : IconLogout"
+              :class="{ 'animate-spin motion-reduce:animate-none': loggingOut }"
+              class="size-4 shrink-0"
+              aria-hidden="true"
+            />
+            {{ loggingOut ? 'Logging out…' : 'Log out' }}
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

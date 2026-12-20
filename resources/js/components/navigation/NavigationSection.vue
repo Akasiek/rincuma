@@ -5,6 +5,7 @@ import { computed } from 'vue';
 import ColorDot from '@/components/dictionary/ColorDot.vue';
 import NavigationCount from '@/components/navigation/NavigationCount.vue';
 import { useSaveNavigation } from '@/composables/useSaveNavigation';
+import { isCurrentPath } from '@/lib/navigation';
 import IconChevronDown from '~icons/carbon/chevron-down';
 import IconFolder from '~icons/carbon/folder';
 import IconTag from '~icons/carbon/tag';
@@ -52,8 +53,13 @@ function toggle(value: boolean) {
           :key="item.id"
           :href="`/${section}/${item.id}`"
           :title="item.name"
-          :class="{ 'bg-light-highlight-med/50 dark:bg-dark-highlight-med/50': page.url === `/${section}/${item.id}` }"
-          :aria-current="page.url === `/${section}/${item.id}` ? 'page' : undefined"
+          :class="{
+            'bg-light-highlight-med/50 dark:bg-dark-highlight-med/50': isCurrentPath(
+              page.url,
+              `/${section}/${item.id}`,
+            ),
+          }"
+          :aria-current="isCurrentPath(page.url, `/${section}/${item.id}`) ? 'page' : undefined"
           class="flex min-w-0 items-center gap-2.5 rounded-md px-3 py-2.5 hover:bg-light-highlight-med dark:hover:bg-dark-highlight-med"
           @click="emit('navigate')"
         >
@@ -80,24 +86,32 @@ function toggle(value: boolean) {
 @keyframes section-open {
   from {
     height: 0;
+    opacity: 0;
   }
   to {
     height: var(--reka-collapsible-content-height);
+    opacity: 1;
   }
 }
 
 @keyframes section-close {
   from {
     height: var(--reka-collapsible-content-height);
+    opacity: 1;
   }
   to {
     height: 0;
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .section-content[data-state] {
-    animation: none;
+  .section-content[data-state='open'] {
+    animation-name: motion-fade-in;
+  }
+
+  .section-content[data-state='closed'] {
+    animation-name: motion-fade-out;
   }
 }
 </style>

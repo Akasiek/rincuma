@@ -14,8 +14,10 @@ export function useUnsavedChangesGuard(forms: Readonly<Ref<GuardedForm | null>>[
   const isDirty = () => forms.some((form) => form.value?.isDirty);
   const isSaving = () => forms.some((form) => form.value?.processing);
   const isOwnSave = (visit: PendingVisit) => visit.method !== 'get' && visit.url.pathname.startsWith(savePath);
+  // Inertia keeps state on every non-GET visit, so logout would pass as a save that stays on the page.
+  const isLogout = (visit: PendingVisit) => visit.url.pathname === '/logout';
   // Saves that keep the page, like opening a sidebar section, don't leave it.
-  const staysOnPage = (visit: PendingVisit) => visit.preserveState === true;
+  const staysOnPage = (visit: PendingVisit) => visit.preserveState === true && !isLogout(visit);
 
   const stopGuard = router.on('before', (event) => {
     const visit = event.detail.visit;
