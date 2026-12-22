@@ -26,20 +26,35 @@ const projectId = defineModel<number | null>('projectId', { required: true });
 const priority = defineModel<Priority>('priority', { required: true });
 const tagIds = defineModel<number[]>('tagIds', { required: true });
 const occurrenceCount = computed(() => props.task?.series?.occurrence_count ?? 1);
+/** A completed or inactive occurrence can't change its series' rule. */
+const repeatLocked = computed(() => !!props.task?.series && !activeRecurrenceRule(props.task));
 /** Why the repeat can't change, by the same rules as `apply_rule` in src/http/recurrence.rs. */
 const repeatHint = computed(() => {
-  const { task } = props;
-  const completed = !!task?.completed_at;
-  const inactiveOccurrence = !!task?.series && !activeRecurrenceRule(task);
+  const completed = !!props.task?.completed_at;
   const noDueTime = !dueAt.value;
   if (completed) {
     return 'Reopen this task to change its repeat.';
   }
-  if (inactiveOccurrence) {
+  if (repeatLocked.value) {
     return "Only the active occurrence's repeat can be changed.";
   }
 
   return noDueTime ? 'Set a due time to repeat this task.' : undefined;
+});
+const dateNoticeId = computed(() => `${props.formId}-date-notice`);
+/** The series keeps its schedule when only one occurrence moves. */
+const showDateNotice = computed(() => {
+  const staysInSeries = !!props.task?.series && (!!recurrence.value || repeatLocked.value);
+  const savedDueAt = props.task?.due_at ?? '';
+  // Compared as times: the picker and the server format the same moment differently.
+  const dateChanged = !!dueAt.value && Date.parse(dueAt.value) !== Date.parse(savedDueAt);
+
+  return staysInSeries && dateChanged;
+});
+const dueDescribedby = computed(() => {
+  const ids = [describedby('due_at', 'due_on'), showDateNotice.value && dateNoticeId.value];
+
+  return ids.filter(Boolean).join(' ') || undefined;
 });
 
 function describedby(...fields: Field[]) {
@@ -54,7 +69,7 @@ function describedby(...fields: Field[]) {
       v-model:due-at="dueAt"
       v-model:due-on="dueOn"
       :repeating="!!recurrence"
-      :describedby="describedby('due_at', 'due_on')"
+      :describedby="dueDescribedby"
     />
     <TaskRepeatPicker
       :id="`${formId}-recurrence`"
@@ -87,4 +102,16 @@ function describedby(...fields: Field[]) {
       :describedby="describedby('priority')"
     />
   </div>
+
+  <p
+    v-if="showDateNotice"
+    :id="dateNoticeId"
+    role="status"
+    class="mt-2 px-1 font-sans text-xs text-light-subtle dark:text-dark-subtle"
+  >
+    Changing the date affects only this occurrence.
+    <template v-if="!repeatLocked">
+      If you also change repeat settings, the new schedule starts from this date.
+    </template>
+  </p>
 </template>
