@@ -7,6 +7,7 @@ import IconArchive from '~icons/carbon/archive';
 import IconEdit from '~icons/carbon/edit';
 import IconFolder from '~icons/carbon/folder';
 import IconTag from '~icons/carbon/tag';
+import IconTask from '~icons/carbon/task';
 import IconTrashCan from '~icons/carbon/trash-can';
 import IconUnarchive from '~icons/carbon/document-import';
 
@@ -21,10 +22,7 @@ const actionClass =
   'flex min-h-9 min-w-9 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 font-sans text-xs text-light-subtle transition-colors hover:bg-light-highlight-med hover:text-light-text dark:text-dark-subtle dark:hover:bg-dark-highlight-med dark:hover:text-dark-text';
 const project = computed(() => ('archived_at' in props.record ? props.record : null));
 const preview = computed(() => descriptionPreview(project.value?.description ?? null));
-const taskCount = computed(() => {
-  const count = props.record.tasks_count ?? 0;
-  return `${count} ${count === 1 ? 'task' : 'tasks'}`;
-});
+const taskCount = computed(() => props.record.tasks_count ?? 0);
 const archiveLabel = computed(() => (project.value?.archived_at ? 'Unarchive' : 'Archive'));
 </script>
 
@@ -54,9 +52,14 @@ const archiveLabel = computed(() => (project.value?.archived_at ? 'Unarchive' : 
         >
           {{ record.name }}
         </button>
-        <AppBadge size="sm" class="tabular-nums" :title="`Tasks that aren't deleted`">
-          {{ taskCount }}
-        </AppBadge>
+        <span
+          class="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md bg-light-base px-2 font-sans text-xs leading-none text-light-subtle tabular-nums dark:bg-dark-base dark:text-dark-subtle"
+          :aria-label="`${taskCount} ${taskCount === 1 ? 'task' : 'tasks'}`"
+          title="Includes completed tasks; excludes deleted tasks."
+        >
+          <IconTask class="block size-3.5 shrink-0" aria-hidden="true" />
+          <span class="mt-0.5 inline-flex h-3.5 items-center leading-none">{{ taskCount }}</span>
+        </span>
         <AppBadge v-if="project?.archived_at" size="sm">Archived</AppBadge>
       </div>
       <p

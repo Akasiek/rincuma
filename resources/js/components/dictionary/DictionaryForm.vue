@@ -4,7 +4,6 @@ import { computed, ref, watch } from 'vue';
 import AppButton from '@/components/ui/AppButton.vue';
 import AppModal from '@/components/ui/AppModal.vue';
 import ColorInput from '@/components/ui/ColorInput.vue';
-import DescriptionEditor from '@/components/ui/DescriptionEditor.vue';
 import FormField from '@/components/ui/FormField.vue';
 import UnsavedChangesDialog from '@/components/ui/UnsavedChangesDialog.vue';
 import type { DictionaryKind, Project, Tag } from '@/types/dictionary';
@@ -16,6 +15,7 @@ const emit = defineEmits<{ close: []; created: [id: number] }>();
 const form = useForm({ name: '', description: null as string | null, color: null as string | null });
 const confirming = ref(false);
 const title = computed(() => `${props.record ? 'Edit' : 'New'} ${props.kind}`);
+const submitLabel = computed(() => (props.record ? 'Save changes' : `Create ${props.kind}`));
 
 watch(
   () => props.open,
@@ -37,6 +37,8 @@ function fill() {
 function submit() {
   const options = { preserveScroll: true, preserveState: true, onSuccess: () => emit('close') };
   const record = props.record;
+  // A cleared textarea leaves '', which would save as an empty description.
+  form.transform((data) => ({ ...data, description: data.description?.trim() || null }));
 
   if (record) {
     form.put(`/${props.kind}s/${record.id}`, options);
@@ -71,17 +73,24 @@ function discard() {
 </script>
 
 <template>
-  <AppModal :open="open" :title="title" @close="requestClose">
+  <AppModal :open="open" :title="title" size="sm" @close="requestClose">
     <form class="mt-5" novalidate @submit.prevent="submit">
       <div class="space-y-5">
         <FormField v-model="form.name" name="name" label="Name" autocomplete="off" :error="form.errors.name" />
-        <div v-if="kind === 'project'">
-          <!-- The description control carries its own accessible name; a <label> can't point at it. -->
-          <span class="mb-2 block font-serif text-sm font-medium" aria-hidden="true">Description</span>
-          <DescriptionEditor id="field-description" v-model="form.description" label="Description" />
-        </div>
+        <FormField
+          v-if="kind === 'project'"
+          v-model="form.description"
+          as="textarea"
+          name="description"
+          label="Description"
+          optional
+          :error="form.errors.description"
+        />
         <div>
-          <span class="mb-2 block font-serif text-sm font-medium" aria-hidden="true">Color</span>
+          <span class="mb-2 block font-serif text-sm font-medium" aria-hidden="true">
+            Color
+            <span class="font-normal text-light-subtle dark:text-dark-subtle">(optional)</span>
+          </span>
           <ColorInput
             id="field-color"
             v-model="form.color"
@@ -101,7 +110,7 @@ function discard() {
 
       <div class="mt-6 flex justify-end gap-3">
         <AppButton :disabled="form.processing" @click="requestClose">Cancel</AppButton>
-        <AppButton type="submit" variant="primary" :loading="form.processing">Save {{ kind }}</AppButton>
+        <AppButton type="submit" variant="primary" :loading="form.processing">{{ submitLabel }}</AppButton>
       </div>
     </form>
   </AppModal>

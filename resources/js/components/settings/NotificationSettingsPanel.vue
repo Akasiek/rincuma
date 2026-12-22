@@ -10,6 +10,7 @@ import AppButton from '@/components/ui/AppButton.vue';
 import UnsavedChangesDialog from '@/components/ui/UnsavedChangesDialog.vue';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
 import type { NotificationSettings } from '@/types/notification';
+import IconCircleDash from '~icons/carbon/circle-dash';
 
 /** The ntfy connection form. The switch above it saves on its own. */
 const props = defineProps<{ settings: NotificationSettings | null }>();
@@ -93,7 +94,12 @@ function submit() {
           :loading="connection.processing"
           :disabled="!canSave"
         >
-          Save changes
+          <IconCircleDash
+            v-if="connection.processing"
+            class="size-4 animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+          {{ connection.processing ? 'Saving…' : 'Save changes' }}
         </AppButton>
         <AppButton size="sm" :disabled="connection.processing || !connection.isDirty" @click="fill">
           Discard changes

@@ -3,7 +3,7 @@ import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useSaveNavigation } from '@/composables/useSaveNavigation';
 import { builtInViews } from '@/lib/views';
-import AppSelect from '@/components/ui/AppSelect.vue';
+import ChipSelect, { type ChipValue } from '@/components/ui/ChipSelect.vue';
 
 const page = usePage();
 const save = useSaveNavigation();
@@ -25,7 +25,8 @@ const defaultView = computed(() => {
   return options.value.find((option) => option.value === saved)?.value ?? builtInViews[0]!.value;
 });
 
-function saveDefaultView(view: string) {
+function saveDefaultView(value: ChipValue | ChipValue[]) {
+  const view = String(value);
   save('default-view', { view }, { default_view: view }, 'Could not save the default view');
 }
 </script>
@@ -40,8 +41,10 @@ function saveDefaultView(view: string) {
     </p>
 
     <div class="mt-4 max-w-sm">
-      <AppSelect
+      <ChipSelect
         id="default-view"
+        label="Default view"
+        hide-label
         :model-value="defaultView"
         :options="options"
         @update:model-value="saveDefaultView"

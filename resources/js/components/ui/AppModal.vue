@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 
-const { wide = false } = defineProps<{ open: boolean; title: string; wide?: boolean }>();
+const { size = 'lg' } = defineProps<{ open: boolean; title: string; size?: 'sm' | 'lg' }>();
 /** The parent decides whether a close request closes the modal, e.g. after asking about unsaved changes. */
 const emit = defineEmits<{ close: [] }>();
 
@@ -26,8 +26,8 @@ function closeOnHandledEscape(event: KeyboardEvent) {
       <DialogContent
         :aria-describedby="undefined"
         @escape-key-down="closeOnHandledEscape"
-        :class="wide ? 'max-w-2xl' : 'max-w-lg'"
-        class="modal-content fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-md bg-light-surface p-6 font-serif text-light-text shadow-lg dark:bg-dark-surface dark:text-dark-text"
+        :class="size === 'sm' ? 'max-w-sm' : 'max-w-lg'"
+        class="modal-content fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-md bg-light-surface p-6 font-serif text-light-text dark:bg-dark-surface dark:text-dark-text"
       >
         <DialogTitle class="text-xl font-bold">{{ title }}</DialogTitle>
         <slot />

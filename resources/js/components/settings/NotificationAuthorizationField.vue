@@ -22,7 +22,7 @@ function toggleRemoval() {
     <div class="mb-2 flex items-baseline justify-between gap-4">
       <label for="field-authorization" class="font-serif text-sm font-medium">
         Authorization
-        <span class="font-sans text-xs text-light-subtle dark:text-dark-subtle">(optional)</span>
+        <span class="font-normal text-light-subtle dark:text-dark-subtle">(optional)</span>
       </label>
       <button
         v-if="saved"
@@ -40,16 +40,16 @@ function toggleRemoval() {
       autocomplete="off"
       spellcheck="false"
       :disabled="removing"
-      :placeholder="saved ? 'Saved' : undefined"
+      :placeholder="saved ? 'Leave blank to keep saved authorization' : 'Bearer tk_… or Basic …'"
       :aria-invalid="error ? true : undefined"
       aria-describedby="field-authorization-help"
       class="w-full rounded-md border-2 border-light-highlight-med bg-light-base px-3 py-2.5 text-sm placeholder:text-light-muted disabled:opacity-50 aria-invalid:border-light-love dark:border-dark-highlight-med dark:bg-dark-base dark:placeholder:text-dark-muted dark:aria-invalid:border-dark-love"
     />
+    <p id="field-authorization-help" class="mt-2 text-xs leading-relaxed text-light-subtle dark:text-dark-subtle">
+      {{ help }}
+    </p>
     <p v-if="error" aria-live="polite" class="mt-1 text-xs text-light-love dark:text-dark-love">
       {{ error }}
-    </p>
-    <p id="field-authorization-help" class="mt-1 text-xs text-light-subtle dark:text-dark-subtle">
-      {{ help }}
     </p>
   </div>
 </template>

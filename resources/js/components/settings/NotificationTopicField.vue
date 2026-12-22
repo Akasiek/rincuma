@@ -18,7 +18,7 @@ const placeholder = 'https://ntfy.example.com/my-tasks';
       :placeholder="placeholder"
       :error="error"
     />
-    <p class="mt-1 text-xs text-light-subtle dark:text-dark-subtle">
+    <p class="mt-2 text-xs leading-relaxed text-light-subtle dark:text-dark-subtle">
       The full address of your ntfy topic, including its name.
     </p>
   </div>
