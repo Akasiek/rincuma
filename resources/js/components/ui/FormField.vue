@@ -34,7 +34,7 @@ const id = `field-${props.name}`;
       :aria-invalid="error ? true : undefined"
       :aria-describedby="error ? `${id}-error` : undefined"
       :class="{ 'min-h-26 resize-y': as === 'textarea' }"
-      class="w-full rounded-md border-2 border-light-highlight-med bg-light-base px-3 py-2.5 font-sans text-sm placeholder:text-light-muted aria-invalid:border-light-love dark:border-dark-highlight-med dark:bg-dark-base dark:placeholder:text-dark-muted dark:aria-invalid:border-dark-love"
+      class="w-full rounded-md border-2 border-light-highlight-med bg-light-base px-3 py-2.5 font-sans text-sm placeholder:text-light-muted disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-light-love dark:border-dark-highlight-med dark:bg-dark-base dark:placeholder:text-dark-muted dark:aria-invalid:border-dark-love"
     />
     <p
       v-if="error"

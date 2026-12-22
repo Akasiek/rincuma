@@ -8,12 +8,17 @@ import IconArrowRight from '~icons/carbon/arrow-right';
 </script>
 
 <template>
-  <AuthHeading title="Sign up" heading="Create your account." description="Start keeping your plans in one place." />
+  <AuthHeading
+    title="Create account"
+    heading="Create your account."
+    description="Start organizing your tasks in one place."
+  />
 
   <Form
     action="/register"
     method="post"
     :reset-on-error="['password', 'password_confirmation']"
+    class="mb-2"
     #default="{ errors, processing }"
   >
     <fieldset :disabled="processing" class="space-y-5">
@@ -31,6 +36,7 @@ import IconArrowRight from '~icons/carbon/arrow-right';
         label="Password"
         type="password"
         autocomplete="new-password"
+        placeholder="Choose a password"
         :error="errors.password"
       />
       <FormField
@@ -38,9 +44,10 @@ import IconArrowRight from '~icons/carbon/arrow-right';
         label="Confirm password"
         type="password"
         autocomplete="new-password"
+        placeholder="Repeat your password"
         :error="errors.password_confirmation"
       />
-      <AppButton type="submit" variant="primary" full-width :loading="processing" class="mt-2 min-h-12">
+      <AppButton type="submit" variant="primary" full-width :loading="processing" class="mt-2">
         {{ processing ? 'Creating account…' : 'Create account' }}
         <IconArrowRight v-if="!processing" class="size-4" aria-hidden="true" />
       </AppButton>

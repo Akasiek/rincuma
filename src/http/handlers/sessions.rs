@@ -37,7 +37,7 @@ pub async fn store(auth: Auth<User>, session: Session, login: ValidRequest<Login
 
     let Some(user) = active_user else {
         rate_limit::hit(&key, limit).await?;
-        invalid!(email => "These credentials do not match our records.");
+        invalid!(credentials => "Could not log in. Check your credentials and try again.");
     };
 
     rate_limit::clear(&key).await?;

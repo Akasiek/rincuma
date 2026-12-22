@@ -112,7 +112,7 @@ async fn a_wrong_password_does_not_log_in(app: Application) -> laravel::Result<(
         .from("/login")
         .form([("email", user.email.as_str()), ("password", "wrong-password")])
         .await
-        .assert_redirect_back_with_errors(&["email"])
+        .assert_redirect_back_with_errors(&["credentials"])
         .assert_guest();
 
     Ok(())
@@ -126,7 +126,7 @@ async fn inactive_users_cannot_log_in(app: Application) -> laravel::Result<()> {
         .from("/login")
         .form([("email", user.email.as_str()), ("password", "password")])
         .await
-        .assert_redirect_back_with_errors(&["email"])
+        .assert_redirect_back_with_errors(&["credentials"])
         .assert_guest();
 
     Ok(())
@@ -141,7 +141,7 @@ async fn login_is_rate_limited_after_five_failures(app: Application) -> laravel:
             .from("/login")
             .form([("email", user.email.as_str()), ("password", "wrong-password")])
             .await
-            .assert_redirect_back_with_errors(&["email"]);
+            .assert_redirect_back_with_errors(&["credentials"]);
     }
 
     app.post("/login")

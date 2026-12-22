@@ -33,6 +33,7 @@ const guard = useUnsavedChangesGuard([emailForm, passwordForm], '/profile/');
         description="Update the email address you use to log in. Other sessions will be signed out after a change."
         :processing="processing"
         :dirty="isDirty"
+        :disabled="passwordForm?.processing"
         @discard="resetAndClearErrors()"
       >
         <FormField
@@ -61,6 +62,7 @@ const guard = useUnsavedChangesGuard([emailForm, passwordForm], '/profile/');
         description="Choose a new password. Other sessions will be signed out after this change."
         :processing="processing"
         :dirty="isDirty"
+        :disabled="emailForm?.processing"
         @discard="resetAndClearErrors()"
       >
         <FormField
