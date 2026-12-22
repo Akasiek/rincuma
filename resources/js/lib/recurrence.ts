@@ -30,7 +30,15 @@ export function activeRecurrenceRule(task: Task): RecurrenceRule | null {
   }
 
   const { frequency, interval, ends, ends_on, ends_after, weekdays, month_ordinal, month_weekday } = series;
-  return { frequency, interval, ends, ends_on, ends_after, weekdays, month_ordinal, month_weekday };
+  const rule = { frequency, interval, ends, ends_on, ends_after, weekdays, month_ordinal, month_weekday };
+  return withWeekdays(rule, dueReference(series.anchor).weekday);
+}
+
+/** Names the day of a plain weekly rule: the server stores no weekdays when only the first due date's one repeats. */
+export function withWeekdays(rule: RecurrenceRule, weekday: number): RecurrenceRule {
+  const isPlainWeekly = rule.frequency === 'weekly' && !rule.weekdays;
+
+  return isPlainWeekly ? { ...rule, weekdays: [weekday] } : rule;
 }
 
 /** Like "Every 2 weeks on Monday, Wednesday" or "Every month on the last Friday". */

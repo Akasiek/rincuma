@@ -5,7 +5,7 @@ import AppButton from '@/components/ui/AppButton.vue';
 import AppModal from '@/components/ui/AppModal.vue';
 import AppSelect from '@/components/ui/AppSelect.vue';
 import NumberInput from '@/components/ui/NumberInput.vue';
-import { dueReference, ordinals, recurrenceSummary, weekdays } from '@/lib/recurrence';
+import { dueReference, ordinals, recurrenceSummary, weekdays, withWeekdays } from '@/lib/recurrence';
 import type { RecurrenceEnd, RecurrenceFrequency, RecurrenceRule } from '@/types/task';
 import IconRenew from '~icons/carbon/renew';
 
@@ -22,8 +22,10 @@ const props = defineProps<{
 }>();
 const open = ref(false);
 const draft = ref<RecurrenceRule>(newRule());
-const summary = computed(() => (rule.value ? recurrenceSummary(rule.value) : null));
 const reference = computed(() => (props.dueAt ? dueReference(props.dueAt) : { weekday: 1, ordinal: 1 }));
+const summary = computed(() =>
+  rule.value ? recurrenceSummary(withWeekdays(rule.value, reference.value.weekday)) : null,
+);
 const selectedDays = computed(() => draft.value.weekdays ?? [reference.value.weekday]);
 const monthlyMode = computed(() => (draft.value.month_ordinal === null ? 'date' : 'weekday'));
 const canApply = computed(() => {

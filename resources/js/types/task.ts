@@ -43,6 +43,8 @@ export type RecurrenceRule = {
 /** A Task series as src/models/task_series.rs serializes it. */
 export type TaskSeries = RecurrenceRule & {
   id: number;
+  /** The rule's first due date and time in the series' time zone, without an offset. */
+  anchor: string;
   latest_task_id: number | null;
   occurrence_count: number;
   stopped_at: string | null;
