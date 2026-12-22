@@ -5,6 +5,7 @@ import TaskPrioritySelect from '@/components/task/TaskPrioritySelect.vue';
 import TaskProjectSelect from '@/components/task/TaskProjectSelect.vue';
 import TaskRepeatPicker from '@/components/task/TaskRepeatPicker.vue';
 import TaskTagSelect from '@/components/task/TaskTagSelect.vue';
+import { activeRecurrenceRule } from '@/lib/recurrence';
 import type { Priority, RecurrenceRule, Task } from '@/types/task';
 
 type Field = 'due_at' | 'due_on' | 'recurrence' | 'project_id' | 'priority' | 'tag_ids';
@@ -25,12 +26,17 @@ const projectId = defineModel<number | null>('projectId', { required: true });
 const priority = defineModel<Priority>('priority', { required: true });
 const tagIds = defineModel<number[]>('tagIds', { required: true });
 const occurrenceCount = computed(() => props.task?.series?.occurrence_count ?? 1);
-/** Only an open task with a due time repeats; the server checks the rest. */
+/** Why the repeat can't change, by the same rules as `apply_rule` in src/http/recurrence.rs. */
 const repeatHint = computed(() => {
-  const completed = !!props.task?.completed_at;
+  const { task } = props;
+  const completed = !!task?.completed_at;
+  const inactiveOccurrence = !!task?.series && !activeRecurrenceRule(task);
   const noDueTime = !dueAt.value;
   if (completed) {
     return 'Reopen this task to change its repeat.';
+  }
+  if (inactiveOccurrence) {
+    return "Only the active occurrence's repeat can be changed.";
   }
 
   return noDueTime ? 'Set a due time to repeat this task.' : undefined;
