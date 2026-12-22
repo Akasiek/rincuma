@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import PageHeading from '@/components/layout/PageHeading.vue';
 import TaskList from '@/components/task/TaskList.vue';
+import TaskListHeading from '@/components/task/TaskListHeading.vue';
 import { builtInViews } from '@/lib/views';
 import type { TaskGroup } from '@/types/task';
 
@@ -10,6 +10,6 @@ const builtInView = computed(() => builtInViews.find((item) => item.value === pr
 </script>
 
 <template>
-  <PageHeading :title="builtInView.label" />
+  <TaskListHeading :title="builtInView.label" :groups="groups" />
   <TaskList :groups="groups" />
 </template>
