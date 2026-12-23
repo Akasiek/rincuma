@@ -20,6 +20,7 @@ import IconMoon from '~icons/carbon/moon';
 import IconSun from '~icons/carbon/sun';
 import IconUserProfile from '~icons/carbon/user-profile';
 
+const version = import.meta.env.VITE_APP_VERSION ?? 'dev';
 const page = usePage();
 const email = computed(() => page.props.auth.user?.email ?? '');
 const initial = computed(() => email.value.slice(0, 1).toUpperCase());
@@ -122,6 +123,8 @@ const itemClass =
             {{ loggingOut ? 'Logging out…' : 'Log out' }}
           </DropdownMenuItem>
         </DropdownMenuGroup>
+        <DropdownMenuSeparator class="my-1 h-px bg-light-highlight-med dark:bg-dark-highlight-med" />
+        <p class="px-3 py-1.5 font-sans text-xs text-light-subtle dark:text-dark-subtle">Version {{ version }}</p>
       </DropdownMenuContent>
     </DropdownMenuPortal>
   </DropdownMenuRoot>

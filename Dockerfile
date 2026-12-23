@@ -8,6 +8,8 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY vite.config.ts tsconfig.json ./
 COPY resources ./resources
+# The release tag, shown in the profile menu.
+ARG VITE_APP_VERSION
 RUN pnpm run build
 
 # Release binary, with the migrations compiled in.
