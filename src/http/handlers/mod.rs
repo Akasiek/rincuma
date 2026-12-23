@@ -1,8 +1,6 @@
-pub mod daily_reminders;
 pub mod home;
 pub mod navigation_preferences;
-pub mod notification_settings;
-pub mod notification_tests;
+pub mod notifications;
 pub mod profile;
 pub mod projects;
 pub mod registrations;

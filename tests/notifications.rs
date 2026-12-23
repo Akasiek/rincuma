@@ -12,6 +12,7 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 
 const TOPIC: &str = "https://ntfy.example.com/my-tasks";
+const ACTIONS: &str = "/settings/notifications/actions";
 const SECRET: &str = "Bearer tk_secret";
 /// Halfway through the 07:00 minute.
 const NOW: &str = "2026-12-18T07:00:30Z";
@@ -81,6 +82,7 @@ async fn users_save_a_connection_with_a_secret_the_page_never_shows(app: Applica
         .equals("tab", "notifications")
         .equals("notifications.url", TOPIC)
         .equals("notifications.has_authorization", true)
+        .equals("notifications.actions_enabled", true)
         .missing("notifications.authorization");
 
     Ok(())
@@ -316,6 +318,8 @@ async fn guests_cannot_change_notification_settings(app: Application) {
     app.post("/settings/notifications/test")
         .await
         .assert_redirect_to("/login");
+    app.post(ACTIONS).await.assert_redirect_to("/login");
+    app.delete(ACTIONS).await.assert_redirect_to("/login");
     app.assert_database_empty("notification_settings").await;
 }
 
@@ -465,6 +469,55 @@ async fn a_failed_delivery_skips_the_rest_of_that_users_reminders_only(app: Appl
     http.assert_sent_count(2);
     http.assert_sent(|request| request.url() == failing_topic && request.body() == b"Water");
     http.assert_sent(|request| request.url() == TOPIC && request.body() == b"Feed the cat");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn actions_need_a_saved_topic(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.post(ACTIONS)
+        .acting_as(&user)
+        .from("/settings/notifications")
+        .await
+        .assert_redirect_back_with_errors(&["actions"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn users_turn_their_own_actions_off_and_on(app: Application) -> laravel::Result<()> {
+    app.travel_to(at(NOW));
+    let other_topic = "https://ntfy.example.com/other";
+    let user = User::factory().create().await?;
+    let other = User::factory().create().await?;
+    reminders_on(&user, TOPIC).await?;
+    reminders_on(&other, other_topic).await?;
+    due(&user, "Water", "2026-12-18T07:00:00Z").await?;
+    due(&other, "Feed the cat", "2026-12-18T07:00:00Z").await?;
+
+    app.delete(ACTIONS)
+        .acting_as(&user)
+        .from("/settings/notifications")
+        .await
+        .assert_redirect_back_without_errors();
+    let http = client::fake();
+    send_due_reminders().await?;
+    http.assert_sent_count(2);
+    http.assert_sent(|request| {
+        request.url() == TOPIC && request.header("actions").is_none() && request.header("click").is_some()
+    });
+    http.assert_sent(|request| request.url() == other_topic && request.header("actions").is_some());
+
+    app.post(ACTIONS)
+        .acting_as(&user)
+        .from("/settings/notifications")
+        .await
+        .assert_redirect_back_without_errors();
+    let http = client::fake();
+    send_due_reminders().await?;
+    http.assert_sent(|request| request.url() == TOPIC && request.header("actions").is_some());
 
     Ok(())
 }

@@ -25,22 +25,25 @@ pub struct NtfyMessage {
     pub links: Option<TaskLinks>,
 }
 
-/// Where the buttons of a task's message lead.
+/// Where a task's message leads.
 #[derive(Serialize, Deserialize)]
 pub struct TaskLinks {
+    /// Opened by a tap on the message, and by its "Open" button.
     pub open: String,
-    /// Completes the task without a login, so it must stay out of logs.
-    pub complete: String,
+    /// Completes the task without a login, so it must stay out of logs. Without it there are no actions.
+    pub complete: Option<String>,
 }
 
 impl TaskLinks {
-    /// The buttons as ntfy's JSON. "Complete" dismisses the message once the request succeeds.
-    fn actions(&self) -> String {
-        json!([
+    /// The actions as ntfy's JSON. "Complete" dismisses the message once the request succeeds.
+    fn actions(&self) -> Option<String> {
+        let complete = self.complete.as_ref()?;
+        let actions = json!([
             { "action": "view", "label": "Open", "url": self.open },
-            { "action": "http", "label": "Complete", "url": self.complete, "method": "POST", "clear": true },
-        ])
-        .to_string()
+            { "action": "http", "label": "Complete", "url": complete, "method": "POST", "clear": true },
+        ]);
+
+        Some(actions.to_string())
     }
 }
 
@@ -60,7 +63,10 @@ impl Ntfy {
             .header("Title", message.title)
             .body(message.body, "text/plain; charset=utf-8");
         if let Some(links) = message.links {
-            request = request.header("Actions", links.actions()).header("Click", links.open);
+            if let Some(actions) = links.actions() {
+                request = request.header("Actions", actions);
+            }
+            request = request.header("Click", links.open);
         }
         if let Some(authorization) = route.authorization {
             request = request.header("Authorization", authorization);

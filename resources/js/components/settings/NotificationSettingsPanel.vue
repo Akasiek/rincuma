@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import NotificationAuthorizationField from '@/components/settings/NotificationAuthorizationField.vue';
+import NotificationActionsSwitch from '@/components/settings/NotificationActionsSwitch.vue';
 import NotificationDailyReminder from '@/components/settings/NotificationDailyReminder.vue';
 import NotificationProviderField from '@/components/settings/NotificationProviderField.vue';
 import NotificationReminderSwitch from '@/components/settings/NotificationReminderSwitch.vue';
@@ -68,6 +69,10 @@ function submit() {
           class="border-b border-light-highlight-med p-5 sm:p-6 dark:border-dark-highlight-med"
         />
         <NotificationDailyReminder
+          :settings="settings"
+          class="border-b border-light-highlight-med p-5 sm:p-6 dark:border-dark-highlight-med"
+        />
+        <NotificationActionsSwitch
           :settings="settings"
           class="border-b border-light-highlight-med p-5 sm:p-6 dark:border-dark-highlight-med"
         />

@@ -27,6 +27,9 @@ pub struct NotificationSettings {
     /// A full `Authorization` header value, such as `Bearer …`. Never sent to the frontend.
     #[serde(skip)]
     pub authorization: Option<Encrypted<String>>,
+    /// Whether reminders carry the "Open" and "Complete" actions.
+    #[default]
+    pub actions_enabled: bool,
     /// Works only while `enabled` is on too.
     #[default]
     pub daily_reminder_enabled: bool,
@@ -45,6 +48,7 @@ pub struct SettingsProps {
     pub enabled: bool,
     pub url: String,
     pub has_authorization: bool,
+    pub actions_enabled: bool,
     pub daily_reminder: DailyReminderProps,
 }
 
@@ -99,6 +103,7 @@ impl NotificationSettings {
             enabled: self.enabled,
             url: self.url.clone(),
             has_authorization: self.authorization.is_some(),
+            actions_enabled: self.actions_enabled,
             daily_reminder: DailyReminderProps {
                 enabled: self.daily_reminder_enabled,
                 time: self.daily_reminder_time.strftime("%H:%M").to_string(),

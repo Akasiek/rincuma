@@ -4,6 +4,8 @@ export type NotificationSettings = {
   enabled: boolean;
   url: string;
   has_authorization: boolean;
+  /** Whether reminders carry the "Open" and "Complete" actions. */
+  actions_enabled: boolean;
   daily_reminder: {
     enabled: boolean;
     /** Like `07:45`, in `time_zone`. */

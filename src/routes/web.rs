@@ -1,10 +1,7 @@
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
-use crate::http::handlers::{
-    daily_reminders, home, navigation_preferences, notification_settings, notification_tests, projects, settings, tags,
-    tasks, views,
-};
+use crate::http::handlers::{home, navigation_preferences, notifications, projects, settings, tags, tasks, views};
 use crate::routes::auth;
 
 pub fn routes(route: &mut Router) {
@@ -23,12 +20,20 @@ pub fn routes(route: &mut Router) {
         route.get("/settings/projects", settings::projects);
         route.get("/settings/tags", settings::tags);
         route.get("/settings/notifications", settings::notifications);
-        route.put("/settings/notifications", notification_settings::update);
-        route.post("/settings/notifications/enabled", notification_settings::enable);
-        route.delete("/settings/notifications/enabled", notification_settings::disable);
-        route.put("/settings/notifications/daily-reminder", daily_reminders::update);
-        route.delete("/settings/notifications/daily-reminder", daily_reminders::destroy);
-        route.post("/settings/notifications/test", notification_tests::store);
+        route.put("/settings/notifications", notifications::settings::update);
+        route.post("/settings/notifications/enabled", notifications::settings::enable);
+        route.delete("/settings/notifications/enabled", notifications::settings::disable);
+        route.post("/settings/notifications/actions", notifications::actions::store);
+        route.delete("/settings/notifications/actions", notifications::actions::destroy);
+        route.put(
+            "/settings/notifications/daily-reminder",
+            notifications::daily_reminder::update,
+        );
+        route.delete(
+            "/settings/notifications/daily-reminder",
+            notifications::daily_reminder::destroy,
+        );
+        route.post("/settings/notifications/test", notifications::connection_test::store);
         route.put(
             "/preferences/navigation/sections",
             navigation_preferences::update_section,

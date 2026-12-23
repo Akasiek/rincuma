@@ -7,7 +7,7 @@ use crate::models::notification_settings::NotificationSettings;
 use crate::models::task::Task;
 use crate::notifications::ntfy::{Ntfy, NtfyMessage, TaskLinks};
 
-/// The reminder of one due task, with buttons that open and complete it.
+/// The reminder of one due task, with actions that open and complete it unless the user turned them off.
 pub struct TaskDue {
     pub task: Task,
 }
@@ -15,7 +15,7 @@ pub struct TaskDue {
 #[notification]
 impl TaskDue {
     #[via(Ntfy)]
-    fn ntfy(&self, _settings: &NotificationSettings) -> laravel::Result<NtfyMessage> {
+    fn ntfy(&self, settings: &NotificationSettings) -> laravel::Result<NtfyMessage> {
         let is_date_only = self.task.due_on.is_some();
         let title = if is_date_only {
             "Task is due today"
@@ -23,12 +23,17 @@ impl TaskDue {
             "Task is due"
         };
 
+        let complete = settings
+            .actions_enabled
+            .then(|| url::temporary_signed_route(task_completions::store, 24.hours(), &self.task))
+            .transpose()?;
+
         Ok(NtfyMessage {
             title: title.to_owned(),
             body: self.task.name.clone(),
             links: Some(TaskLinks {
                 open: open_url(&self.task)?,
-                complete: url::temporary_signed_route(task_completions::store, 24.hours(), &self.task)?,
+                complete,
             }),
         })
     }

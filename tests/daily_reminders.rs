@@ -297,3 +297,20 @@ async fn a_task_due_in_the_same_minute_sends_its_own_reminder(app: Application) 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn it_has_no_actions_while_they_are_off(app: Application) -> laravel::Result<()> {
+    app.travel_to(at(NOON));
+    let http = client::fake();
+    let user = User::factory().create().await?;
+    let mut settings = daily_reminder(&user, "12:00", WARSAW).await?;
+    update!(settings { actions_enabled: false }).await?;
+    due_on(&user, "Water", TODAY).await?;
+
+    send_due_reminders().await?;
+
+    http.assert_sent_count(1);
+    http.assert_sent(|request| request.header("actions").is_none() && request.header("click").is_some());
+
+    Ok(())
+}
