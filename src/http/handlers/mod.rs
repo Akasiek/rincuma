@@ -1,3 +1,4 @@
+pub mod daily_reminders;
 pub mod home;
 pub mod navigation_preferences;
 pub mod notification_settings;

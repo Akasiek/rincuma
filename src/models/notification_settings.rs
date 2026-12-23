@@ -2,6 +2,8 @@ use laravel::crypt::Encrypted;
 use laravel::model::model;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::civil::{Date, Time};
+use laravel::time::tz::TimeZone;
 use serde::{Deserialize, Serialize};
 
 use crate::models::User;
@@ -25,6 +27,13 @@ pub struct NotificationSettings {
     /// A full `Authorization` header value, such as `Bearer …`. Never sent to the frontend.
     #[serde(skip)]
     pub authorization: Option<Encrypted<String>>,
+    /// Works only while `enabled` is on too.
+    #[default]
+    pub daily_reminder_enabled: bool,
+    #[default]
+    pub daily_reminder_time: Time,
+    /// The IANA zone the time is in, from the browser that last saved the daily reminder.
+    pub daily_reminder_time_zone: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -36,6 +45,15 @@ pub struct SettingsProps {
     pub enabled: bool,
     pub url: String,
     pub has_authorization: bool,
+    pub daily_reminder: DailyReminderProps,
+}
+
+#[derive(Serialize)]
+pub struct DailyReminderProps {
+    pub enabled: bool,
+    /// Like `07:45`.
+    pub time: String,
+    pub time_zone: Option<String>,
 }
 
 impl NotificationSettings {
@@ -57,12 +75,35 @@ impl NotificationSettings {
             .await
     }
 
+    /// Settings with both the reminders and the daily one on, of inactive users too.
+    pub async fn with_daily_reminder() -> laravel::Result<Vec<Self>> {
+        Self::query()
+            .filter(Self::enabled.eq(true) & Self::daily_reminder_enabled.eq(true))
+            .get()
+            .await
+    }
+
+    /// The user's day whose daily reminder goes out from `start` until `end`, if one does.
+    /// A time that a clock change skips moves forward; one that occurs twice counts once.
+    pub fn daily_reminder_day(&self, start: Timestamp, end: Timestamp) -> Option<Date> {
+        let zone = TimeZone::get(self.daily_reminder_time_zone.as_deref()?).ok()?;
+        let day = zone.to_datetime(start).date();
+        let reminder = zone.to_timestamp(day.to_datetime(self.daily_reminder_time)).ok()?;
+
+        (start..end).contains(&reminder).then_some(day)
+    }
+
     pub fn props(&self) -> SettingsProps {
         SettingsProps {
             provider: self.provider,
             enabled: self.enabled,
             url: self.url.clone(),
             has_authorization: self.authorization.is_some(),
+            daily_reminder: DailyReminderProps {
+                enabled: self.daily_reminder_enabled,
+                time: self.daily_reminder_time.strftime("%H:%M").to_string(),
+                time_zone: self.daily_reminder_time_zone.clone(),
+            },
         }
     }
 }

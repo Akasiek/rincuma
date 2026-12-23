@@ -4,4 +4,11 @@ export type NotificationSettings = {
   enabled: boolean;
   url: string;
   has_authorization: boolean;
+  daily_reminder: {
+    enabled: boolean;
+    /** Like `07:45`, in `time_zone`. */
+    time: string;
+    /** An IANA name, `null` until the reminder is first turned on. */
+    time_zone: string | null;
+  };
 };

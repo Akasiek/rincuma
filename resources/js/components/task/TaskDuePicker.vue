@@ -14,13 +14,12 @@ import {
   CalendarNext,
   CalendarPrev,
   CalendarRoot,
-  TimeFieldInput,
-  TimeFieldRoot,
   type TimeValue,
 } from 'reka-ui';
 import { computed, ref, shallowRef } from 'vue';
 import AppButton from '@/components/ui/AppButton.vue';
 import AppModal from '@/components/ui/AppModal.vue';
+import TimeInput from '@/components/ui/TimeInput.vue';
 import { useMinuteClock } from '@/composables/useMinuteClock';
 import { formatDue, timeZone } from '@/lib/dates';
 import IconCalendar from '~icons/carbon/calendar';
@@ -180,24 +179,7 @@ function save(at: string | null, on: string | null) {
           <p class="mt-1 text-xs break-words text-light-subtle dark:text-dark-subtle">{{ timeZone }}</p>
         </div>
         <div v-if="includeTime" class="flex shrink-0 items-center gap-1">
-          <TimeFieldRoot
-            v-model="selectedTime"
-            v-slot="{ segments }"
-            :hour-cycle="24"
-            granularity="minute"
-            locale="en-GB"
-            aria-label="Time"
-            class="flex shrink-0 items-center justify-center rounded-md border-2 border-light-highlight-med px-3 py-2 text-xl dark:border-dark-highlight-med"
-          >
-            <TimeFieldInput
-              v-for="segment in segments"
-              :key="segment.part"
-              :part="segment.part"
-              class="rounded-sm px-0.5 font-sans tabular-nums focus:bg-light-highlight-med dark:focus:bg-dark-highlight-med"
-            >
-              {{ segment.value }}
-            </TimeFieldInput>
-          </TimeFieldRoot>
+          <TimeInput v-model="selectedTime" label="Time" class="text-xl" />
           <button
             v-if="!repeating"
             type="button"

@@ -12,16 +12,33 @@ pub struct TasksDue {
 impl TasksDue {
     #[via(Ntfy)]
     fn ntfy(&self, _settings: &NotificationSettings) -> NtfyMessage {
-        let count = self.names.len();
-        let title = if count == 1 {
-            "Task is due".to_owned()
-        } else {
-            format!("{count} tasks are due")
-        };
+        message(&self.names, "due")
+    }
+}
 
-        NtfyMessage {
-            title,
-            body: self.names.join("\n"),
-        }
+/// The Daily reminder: a user's tasks due today without a time.
+pub struct TasksDueToday {
+    pub names: Vec<String>,
+}
+
+#[notification]
+impl TasksDueToday {
+    #[via(Ntfy)]
+    fn ntfy(&self, _settings: &NotificationSettings) -> NtfyMessage {
+        message(&self.names, "due today")
+    }
+}
+
+fn message(names: &[String], due: &str) -> NtfyMessage {
+    let count = names.len();
+    let title = if count == 1 {
+        format!("Task is {due}")
+    } else {
+        format!("{count} tasks are {due}")
+    };
+
+    NtfyMessage {
+        title,
+        body: names.join("\n"),
     }
 }

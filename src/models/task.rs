@@ -110,6 +110,11 @@ impl Task {
         tasks.filter(Self::due_at.ge(start) & Self::due_at.lt(end))
     }
 
+    /// Date-only tasks due on `day`.
+    pub fn due_on_day(tasks: Builder<Self>, day: Date) -> Builder<Self> {
+        tasks.filter(Self::due_on.eq(day))
+    }
+
     pub fn newest_first(tasks: Builder<Self>) -> Builder<Self> {
         tasks.order_by(Self::created_at.desc()).order_by(Self::id.desc())
     }

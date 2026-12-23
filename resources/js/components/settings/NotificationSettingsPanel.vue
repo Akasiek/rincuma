@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import NotificationAuthorizationField from '@/components/settings/NotificationAuthorizationField.vue';
+import NotificationDailyReminder from '@/components/settings/NotificationDailyReminder.vue';
 import NotificationProviderField from '@/components/settings/NotificationProviderField.vue';
 import NotificationReminderSwitch from '@/components/settings/NotificationReminderSwitch.vue';
 import NotificationTestButton from '@/components/settings/NotificationTestButton.vue';
@@ -12,7 +13,7 @@ import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
 import type { NotificationSettings } from '@/types/notification';
 import IconCircleDash from '~icons/carbon/circle-dash';
 
-/** The ntfy connection form. The switch above it saves on its own. */
+/** The ntfy connection form. The reminder settings above it save on their own. */
 const props = defineProps<{ settings: NotificationSettings | null }>();
 const connection = useForm({
   provider: 'ntfy',
@@ -63,6 +64,10 @@ function submit() {
         class="rounded-lg border border-light-highlight-med bg-light-surface dark:border-dark-highlight-med dark:bg-dark-surface"
       >
         <NotificationReminderSwitch
+          :settings="settings"
+          class="border-b border-light-highlight-med p-5 sm:p-6 dark:border-dark-highlight-med"
+        />
+        <NotificationDailyReminder
           :settings="settings"
           class="border-b border-light-highlight-med p-5 sm:p-6 dark:border-dark-highlight-med"
         />
