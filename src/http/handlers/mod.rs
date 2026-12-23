@@ -9,5 +9,6 @@ pub mod registrations;
 pub mod sessions;
 pub mod settings;
 pub mod tags;
+pub mod task_completions;
 pub mod tasks;
 pub mod views;

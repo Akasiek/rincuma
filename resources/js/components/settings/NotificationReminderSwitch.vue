@@ -15,7 +15,7 @@ const help = computed(() => {
   }
 
   return enabled.value
-    ? 'Send a notification when a task is due. Tasks due in the same minute share one.'
+    ? 'Send a notification when a task is due.'
     : 'Reminders are paused. You can still configure your connection.';
 });
 

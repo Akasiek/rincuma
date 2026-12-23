@@ -139,7 +139,7 @@ async fn guests_cannot_change_it(app: Application) {
 }
 
 #[laravel::test]
-async fn one_notification_lists_the_users_open_tasks_due_today_without_a_time(app: Application) -> laravel::Result<()> {
+async fn each_open_task_due_today_without_a_time_sends_its_own_notification(app: Application) -> laravel::Result<()> {
     app.travel_to(at(NOON));
     let http = client::fake();
     let user = User::factory().create().await?;
@@ -169,18 +169,21 @@ async fn one_notification_lists_the_users_open_tasks_due_today_without_a_time(ap
 
     send_due_reminders().await?;
 
-    http.assert_sent_count(1);
-    http.assert_sent(|request| {
-        request.url() == TOPIC
-            && request.has_header("title", "2 tasks are due today")
-            && request.body() == "Water the plants 🌱\nCafé order".as_bytes()
-    });
+    http.assert_sent_count(2);
+    for name in ["Water the plants 🌱", "Café order"] {
+        http.assert_sent(|request| {
+            request.url() == TOPIC
+                && request.has_header("title", "Task is due today")
+                && request.header("actions").is_some()
+                && request.body() == name.as_bytes()
+        });
+    }
 
     Ok(())
 }
 
 #[laravel::test]
-async fn it_goes_out_only_in_its_minute_and_with_tasks_to_list(app: Application) -> laravel::Result<()> {
+async fn it_goes_out_only_in_its_minute_and_with_tasks_due(app: Application) -> laravel::Result<()> {
     let http = client::fake();
     let user = User::factory().create().await?;
     daily_reminder(&user, "12:00", WARSAW).await?;

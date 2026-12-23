@@ -83,7 +83,7 @@ function save(on: boolean, onFinish?: () => void) {
       <div>
         <label for="daily-reminder-enabled" class="cursor-pointer font-serif font-bold">Daily reminder</label>
         <p id="daily-reminder-help" class="mt-1 text-xs leading-relaxed text-light-subtle dark:text-dark-subtle">
-          Send one notification for tasks due today without a time.
+          Send a notification for each task due today without a time.
         </p>
       </div>
       <AppSwitch

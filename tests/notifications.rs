@@ -2,7 +2,7 @@ use app::helpers::reminders::send_due_reminders;
 use app::models::User;
 use app::models::notification_settings::{NotificationProvider, NotificationSettings};
 use app::models::task::Task;
-use app::notifications::TasksDue;
+use app::notifications::TaskDue;
 use laravel::http::client;
 use laravel::model::create;
 use laravel::notification;
@@ -266,6 +266,7 @@ async fn a_test_goes_to_the_saved_topic_while_reminders_are_off(app: Application
         request.url() == TOPIC
             && request.has_header("title", "Rincuma test")
             && request.has_header("authorization", SECRET)
+            && request.header("actions").is_none()
             && request.body() == b"Task reminders will arrive here."
     });
 
@@ -319,7 +320,7 @@ async fn guests_cannot_change_notification_settings(app: Application) {
 }
 
 #[laravel::test]
-async fn tasks_due_in_the_same_minute_send_one_reminder(app: Application) -> laravel::Result<()> {
+async fn tasks_due_in_the_same_minute_send_a_reminder_each(app: Application) -> laravel::Result<()> {
     app.travel_to(at(NOW));
     let http = client::fake();
     let user = User::factory().create().await?;
@@ -329,14 +330,16 @@ async fn tasks_due_in_the_same_minute_send_one_reminder(app: Application) -> lar
 
     send_due_reminders().await?;
 
-    http.assert_sent_count(1);
-    http.assert_sent(|request| {
-        request.url() == TOPIC
-            && request.has_header("title", "2 tasks are due")
-            && request.has_header("authorization", SECRET)
-            && request.has_header("content-type", "text/plain; charset=utf-8")
-            && request.body() == "Water the plants 🌱\nCafé order".as_bytes()
-    });
+    http.assert_sent_count(2);
+    for name in ["Water the plants 🌱", "Café order"] {
+        http.assert_sent(|request| {
+            request.url() == TOPIC
+                && request.has_header("title", "Task is due")
+                && request.has_header("authorization", SECRET)
+                && request.has_header("content-type", "text/plain; charset=utf-8")
+                && request.body() == name.as_bytes()
+        });
+    }
 
     Ok(())
 }
@@ -430,12 +433,13 @@ async fn disabled_settings_and_inactive_users_get_no_reminders(app: Application)
 async fn redirects_and_client_errors_are_failed_deliveries(_app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let settings = reminders_on(&user, TOPIC).await?;
+    let task = due(&user, "Water", "2026-12-18T07:00:00Z").await?;
 
     for status in [302, 404] {
         let _http = client::fake().with("ntfy.example.com/*", status);
-        let names = vec!["Water".to_owned()];
+        let task = task.clone();
 
-        let sent = notification::to(&settings).send(TasksDue { names }).await;
+        let sent = notification::to(&settings).send(TaskDue { task }).await;
 
         assert!(sent.is_err(), "a {status} response must fail");
     }
@@ -444,7 +448,7 @@ async fn redirects_and_client_errors_are_failed_deliveries(_app: Application) ->
 }
 
 #[laravel::test]
-async fn one_failed_delivery_does_not_stop_the_others(app: Application) -> laravel::Result<()> {
+async fn a_failed_delivery_skips_the_rest_of_that_users_reminders_only(app: Application) -> laravel::Result<()> {
     app.travel_to(at(NOW));
     let failing_topic = "https://ntfy.example.com/failing";
     let http = client::fake().with("ntfy.example.com/failing", 500);
@@ -453,11 +457,13 @@ async fn one_failed_delivery_does_not_stop_the_others(app: Application) -> larav
     reminders_on(&failing, failing_topic).await?;
     reminders_on(&working, TOPIC).await?;
     due(&failing, "Water", "2026-12-18T07:00:00Z").await?;
+    due(&failing, "Skipped", "2026-12-18T07:00:00Z").await?;
     due(&working, "Feed the cat", "2026-12-18T07:00:00Z").await?;
 
     send_due_reminders().await?;
 
     http.assert_sent_count(2);
+    http.assert_sent(|request| request.url() == failing_topic && request.body() == b"Water");
     http.assert_sent(|request| request.url() == TOPIC && request.body() == b"Feed the cat");
 
     Ok(())

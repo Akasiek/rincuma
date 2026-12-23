@@ -3,6 +3,7 @@ use laravel::notification;
 use laravel::notification::Receives;
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 
 use crate::models::notification_settings::{NotificationProvider, NotificationSettings};
 
@@ -21,6 +22,26 @@ pub struct NtfyRoute {
 pub struct NtfyMessage {
     pub title: String,
     pub body: String,
+    pub links: Option<TaskLinks>,
+}
+
+/// Where the buttons of a task's message lead.
+#[derive(Serialize, Deserialize)]
+pub struct TaskLinks {
+    pub open: String,
+    /// Completes the task without a login, so it must stay out of logs.
+    pub complete: String,
+}
+
+impl TaskLinks {
+    /// The buttons as ntfy's JSON. "Complete" dismisses the message once the request succeeds.
+    fn actions(&self) -> String {
+        json!([
+            { "action": "view", "label": "Open", "url": self.open },
+            { "action": "http", "label": "Complete", "url": self.complete, "method": "POST", "clear": true },
+        ])
+        .to_string()
+    }
 }
 
 #[notification::channel(name = "ntfy")]
@@ -38,6 +59,9 @@ impl Ntfy {
             })
             .header("Title", message.title)
             .body(message.body, "text/plain; charset=utf-8");
+        if let Some(links) = message.links {
+            request = request.header("Actions", links.actions()).header("Click", links.open);
+        }
         if let Some(authorization) = route.authorization {
             request = request.header("Authorization", authorization);
         }

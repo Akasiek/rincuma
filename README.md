@@ -35,6 +35,8 @@ Q. noun. task, charge, mission
 
     `APP_URL` defaults to `http://localhost:8000`. The app answers only requests for that host (and its subdomains), and others get a `400`, so behind a reverse proxy set it to the public address. To also reach it by another name, like a LAN address, list the extra hosts in `TRUSTED_HOSTS`, separated by commas. `APP_URL`'s host stays allowed.
 
+    The "Open" and "Complete" buttons in ntfy reminders link to `APP_URL`, so they work only on devices that can reach that address.
+
     On start, while there are no users yet, the app creates an admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Once any user exists, it skips them, so you may remove them afterwards. Registration at `/register` is closed unless `REGISTRATION_ENABLED=true`; the first registered account also becomes an admin.
 
 3. Start it:

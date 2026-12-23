@@ -6,9 +6,9 @@ use laravel::time::civil::Date;
 
 use crate::models::notification_settings::NotificationSettings;
 use crate::models::task::Task;
-use crate::notifications::{TasksDue, TasksDueToday};
+use crate::notifications::TaskDue;
 
-/// Sends the reminders of the current minute: one per user for their tasks due in it, and the
+/// Sends the reminders of the current minute: one for each task due in it, and the
 /// Daily reminders set to it. Like the scheduler, it doesn't make up a minute it missed.
 pub async fn send_due_reminders() -> laravel::Result<()> {
     let (start, end) = current_minute()?;
@@ -24,18 +24,15 @@ fn current_minute() -> laravel::Result<(Timestamp, Timestamp)> {
 }
 
 async fn send_task_reminders(start: Timestamp, end: Timestamp) -> laravel::Result<()> {
-    let due = due_tasks_by_user(start, end).await?;
+    let mut due = due_tasks_by_user(start, end).await?;
     if due.is_empty() {
         return Ok(());
     }
 
     let user_ids: Vec<u64> = due.keys().copied().collect();
     for settings in NotificationSettings::enabled_for_active(&user_ids).await? {
-        let tasks = due.get(&settings.user_id).map(Vec::as_slice).unwrap_or_default();
-        let names = names(tasks);
-        let delivery = notification::to(&settings).send(TasksDue { names }).await;
-
-        log_delivery(&settings, tasks, delivery);
+        let tasks = due.remove(&settings.user_id).unwrap_or_default();
+        remind(&settings, tasks).await;
     }
 
     Ok(())
@@ -67,13 +64,7 @@ async fn send_daily_reminders(start: Timestamp, end: Timestamp) -> laravel::Resu
     let user_ids: Vec<u64> = days.keys().copied().collect();
     for settings in NotificationSettings::enabled_for_active(&user_ids).await? {
         let tasks = tasks_due_on(settings.user_id, days[&settings.user_id]).await?;
-        if tasks.is_empty() {
-            continue;
-        }
-
-        let names = names(&tasks);
-        let delivery = notification::to(&settings).send(TasksDueToday { names }).await;
-        log_delivery(&settings, &tasks, delivery);
+        remind(&settings, tasks).await;
     }
 
     Ok(())
@@ -87,17 +78,21 @@ async fn tasks_due_on(user_id: u64, day: Date) -> laravel::Result<Vec<Task>> {
         .await
 }
 
-fn names(tasks: &[Task]) -> Vec<String> {
-    tasks.iter().map(|task| task.name.clone()).collect()
-}
-
-/// A failed delivery is logged and skipped, so it doesn't hold up other users. No retries.
-fn log_delivery(settings: &NotificationSettings, tasks: &[Task], delivery: laravel::Result<()>) {
+/// Sends one reminder per task. After a failed delivery the user's other tasks are skipped, so an
+/// unreachable server doesn't hold up other users. No retries.
+async fn remind(settings: &NotificationSettings, tasks: Vec<Task>) {
     let task_ids: Vec<u64> = tasks.iter().map(|task| task.id).collect();
-    match delivery {
-        Ok(()) => tracing::info!(user.id = settings.user_id, task.ids = ?task_ids, "Reminder delivered"),
-        Err(error) => {
-            tracing::warn!(user.id = settings.user_id, task.ids = ?task_ids, %error, "Reminder delivery failed");
+
+    for (index, task) in tasks.into_iter().enumerate() {
+        if let Err(error) = notification::to(settings).send(TaskDue { task }).await {
+            let undelivered = &task_ids[index..];
+            tracing::warn!(user.id = settings.user_id, task.ids = ?undelivered, %error, "Reminder delivery failed");
+            return;
         }
+        tracing::info!(
+            user.id = settings.user_id,
+            task.id = task_ids[index],
+            "Reminder delivered"
+        );
     }
 }

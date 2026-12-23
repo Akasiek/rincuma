@@ -13,6 +13,7 @@ impl ConnectionTest {
         NtfyMessage {
             title: "Rincuma test".to_owned(),
             body: "Task reminders will arrive here.".to_owned(),
+            links: None,
         }
     }
 }
