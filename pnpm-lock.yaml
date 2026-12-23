@@ -169,6 +169,9 @@ importers:
 
   .:
     dependencies:
+      '@floating-ui/dom':
+        specifier: ^1.8.1
+        version: 1.8.1
       '@fontsource-variable/fraunces':
         specifier: ^5.3.2
         version: 5.3.2
@@ -205,15 +208,21 @@ importers:
       '@tiptap/starter-kit':
         specifier: ^3.35.2
         version: 3.35.2
+      '@tiptap/suggestion':
+        specifier: ^3.35.2
+        version: 3.35.2(@floating-ui/dom@1.8.1)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
       '@tiptap/vue-3':
         specifier: ^3.35.2
-        version: 3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(vue@3.5.47(typescript@5.9.3))
+        version: 3.35.2(@floating-ui/dom@1.8.1)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(vue@3.5.47(typescript@5.9.3))
       '@vitejs/plugin-vue':
         specifier: ^6.1.1
         version: 6.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@22.20.8)(@volar/typescript@2.4.30(typescript@5.9.3))(@vue/language-core@3.3.14)(jiti@2.7.0)(typescript@5.9.3)(vue-tsc@3.3.14(typescript@5.9.3)))(vue@3.5.47(typescript@5.9.3))
       '@vueuse/core':
         specifier: ^15.1.0
         version: 15.1.0(vue@3.5.47(typescript@5.9.3))
+      chrono-node:
+        specifier: ^2.10.3
+        version: 2.10.3
       reka-ui:
         specifier: ^2.12.0
         version: 2.12.0(vue@3.5.47(typescript@5.9.3))
@@ -297,11 +306,20 @@ packages:
   '@floating-ui/core@1.8.0':
     resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
 
+  '@floating-ui/core@1.8.1':
+    resolution: {integrity: sha512-ICELHXRERaMRzWhB8/3NbOyS+2C/bCmb1xblaZnXoI8Uv5L1vRLtw7ZHKKWC3OXstsWfBxQQRYFWnJbE4pR1lA==}
+
   '@floating-ui/dom@1.8.0':
     resolution: {integrity: sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg==}
 
+  '@floating-ui/dom@1.8.1':
+    resolution: {integrity: sha512-KNnegGZCJPfvsRRI8EdkX2iV2VLeUgpRg2H7kN4a7YlYLHP1bT3KtN9PDMVdHRbKVSNiZTtyo+fLuVWFJ+RvxQ==}
+
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@floating-ui/utils@0.2.13':
+    resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
   '@floating-ui/vue@2.0.1':
     resolution: {integrity: sha512-043dyEKD9TDSfz080YH2vobubgg+NIo/9Fw4RAl7sEMpD8Am1DNrrSTl/GpMBjyGHoD/FbJY2QLawY+HSQsEIA==}
@@ -891,6 +909,13 @@ packages:
   '@tiptap/starter-kit@3.35.2':
     resolution: {integrity: sha512-sz/S0n/R5/C/+KEFjTKpUyxDcYFlkdCkWpVGsoLYooeBeeRdh4OSmW6eK6X8CGuB/FkmhecKncJUYGkNha3EMQ==}
 
+  '@tiptap/suggestion@3.35.2':
+    resolution: {integrity: sha512-LkQdRK+7STKsb4R6iUvpSUmr2RlxDUC6FFXvGBZAh2UrOR+0QD2EjWGcDTcnTwbDbubN3NuE8CD+yXggRZJ5kg==}
+    peerDependencies:
+      '@floating-ui/dom': ^1.0.0
+      '@tiptap/core': 3.35.2
+      '@tiptap/pm': 3.35.2
+
   '@tiptap/vue-3@3.35.2':
     resolution: {integrity: sha512-byVuj3obloIBqBVbAx+1bXPIl0NCBvk1oa0MiFa4AYgW+pB+P2TZ8pyVeq63ItsEILXCjz3PHmpmeMOER+QLpA==}
     peerDependencies:
@@ -1352,6 +1377,10 @@ packages:
   chokidar@3.6.0:
     resolution: {integrity: sha512-7VT13fmjotKpGipCW9JEQAusEPE+Ei8nl6/g4FBAmIm0GOOLMua9NDDo/DWp0ZAxCr3cPq5ZpBqmPAQgDda2Pw==}
     engines: {node: '>= 8.10.0'}
+
+  chrono-node@2.10.3:
+    resolution: {integrity: sha512-MOfrzXgSMZTH4SZ5gyRKQCVwiCrCKY+uYkSJiWoRLXS88DA6WGJm8UjgS+VVEuUQeew/UUXaxrO+SeDn/WCisg==}
+    engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
   cliui@9.0.1:
     resolution: {integrity: sha512-k7ndgKhwoQveBL+/1tqGJYNz097I7WOvwbmmU2AR5+magtbjPWQTS1C5vzGkBC8Ym8UWRzfKUzUUqFLypY4Q+w==}
@@ -2138,12 +2167,23 @@ snapshots:
     dependencies:
       '@floating-ui/utils': 0.2.12
 
+  '@floating-ui/core@1.8.1':
+    dependencies:
+      '@floating-ui/utils': 0.2.13
+
   '@floating-ui/dom@1.8.0':
     dependencies:
       '@floating-ui/core': 1.8.0
       '@floating-ui/utils': 0.2.12
 
+  '@floating-ui/dom@1.8.1':
+    dependencies:
+      '@floating-ui/core': 1.8.1
+      '@floating-ui/utils': 0.2.13
+
   '@floating-ui/utils@0.2.12': {}
+
+  '@floating-ui/utils@0.2.13': {}
 
   '@floating-ui/vue@2.0.1(vue@3.5.47(typescript@5.9.3))':
     dependencies:
@@ -2452,7 +2492,7 @@ snapshots:
 
   '@tiptap/extension-bubble-menu@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)':
     dependencies:
-      '@floating-ui/dom': 1.8.0
+      '@floating-ui/dom': 1.8.1
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/pm': 3.35.2
     optional: true
@@ -2478,9 +2518,9 @@ snapshots:
     dependencies:
       '@tiptap/extensions': 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
 
-  '@tiptap/extension-floating-menu@3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)':
+  '@tiptap/extension-floating-menu@3.35.2(@floating-ui/dom@1.8.1)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)':
     dependencies:
-      '@floating-ui/dom': 1.8.0
+      '@floating-ui/dom': 1.8.1
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/pm': 3.35.2
     optional: true
@@ -2599,15 +2639,21 @@ snapshots:
       '@tiptap/extensions': 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
       '@tiptap/pm': 3.35.2
 
-  '@tiptap/vue-3@3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(vue@3.5.47(typescript@5.9.3))':
+  '@tiptap/suggestion@3.35.2(@floating-ui/dom@1.8.1)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)':
     dependencies:
-      '@floating-ui/dom': 1.8.0
+      '@floating-ui/dom': 1.8.1
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
+      '@tiptap/pm': 3.35.2
+
+  '@tiptap/vue-3@3.35.2(@floating-ui/dom@1.8.1)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(vue@3.5.47(typescript@5.9.3))':
+    dependencies:
+      '@floating-ui/dom': 1.8.1
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/pm': 3.35.2
       vue: 3.5.47(typescript@5.9.3)
     optionalDependencies:
       '@tiptap/extension-bubble-menu': 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
-      '@tiptap/extension-floating-menu': 3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
+      '@tiptap/extension-floating-menu': 3.35.2(@floating-ui/dom@1.8.1)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
 
   '@tsrs/darwin-arm64@7.1.0-beta.tsrs4':
     optional: true
@@ -2981,6 +3027,8 @@ snapshots:
       readdirp: 3.6.0
     optionalDependencies:
       fsevents: 2.3.3
+
+  chrono-node@2.10.3: {}
 
   cliui@9.0.1:
     dependencies:

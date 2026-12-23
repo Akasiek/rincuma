@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import { computed, ref, useId, watch } from 'vue';
+import { computed, ref, useId, useTemplateRef, watch } from 'vue';
 import TaskAttributes from '@/components/task/TaskAttributes.vue';
 import TaskDeleteDialog from '@/components/task/TaskDeleteDialog.vue';
 import type { TaskError } from '@/components/task/TaskErrorCard.vue';
 import TaskModal from '@/components/task/TaskModal.vue';
+import TaskNameEditor from '@/components/task/TaskNameEditor.vue';
 import DescriptionEditor from '@/components/ui/DescriptionEditor.vue';
 import UnsavedChangesDialog from '@/components/ui/UnsavedChangesDialog.vue';
+import { useQuickAddFields } from '@/composables/useQuickAddFields';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
+import { emptyQuickAdd } from '@/lib/quickAdd';
 import { activeRecurrenceRule } from '@/lib/recurrence';
 import type { Priority, RecurrenceRule, Task } from '@/types/task';
 import IconTrashCan from '~icons/carbon/trash-can';
@@ -28,6 +31,11 @@ const form = useForm({
   project_id: null as number | null,
   tag_ids: [] as number[],
 });
+const nameEditor = useTemplateRef('nameEditor');
+const { quickAdd, dueAt, dueOn, recurrence, projectId, priority, tagIds, values } = useQuickAddFields(
+  form,
+  (kind, keptTagIds) => nameEditor.value?.dropTokens(kind, keptTagIds),
+);
 const closing = ref(false);
 const deleting = ref<Task | null>(null);
 /** A failed save that isn't about a field, like a lost connection. */
@@ -83,6 +91,7 @@ function fill() {
   });
   form.reset();
   form.clearErrors();
+  quickAdd.value = emptyQuickAdd;
   saveError.value = '';
 }
 
@@ -108,7 +117,7 @@ function submit() {
   if (props.task) {
     form.put(`/tasks/${props.task.id}`, options);
   } else {
-    form.post('/tasks', options);
+    form.transform((data) => ({ ...data, ...values(), name: quickAdd.value.name })).post('/tasks', options);
   }
 }
 
@@ -172,7 +181,18 @@ function leave() {
       @keydown.capture="submitOnModEnter"
     >
       <fieldset :disabled="form.processing" class="contents">
+        <TaskNameEditor
+          v-if="!task"
+          :id="`${formId}-name`"
+          ref="nameEditor"
+          v-model="form.name"
+          v-model:quick-add="quickAdd"
+          :disabled="form.processing"
+          :invalid="!!form.errors.name"
+          :describedby="form.errors.name ? errorSummaryId : undefined"
+        />
         <input
+          v-else
           :id="`${formId}-name`"
           v-model="form.name"
           type="text"
@@ -191,12 +211,12 @@ function leave() {
           placeholder="Something more?"
         />
         <TaskAttributes
-          v-model:due-at="form.due_at"
-          v-model:due-on="form.due_on"
-          v-model:recurrence="form.recurrence"
-          v-model:project-id="form.project_id"
-          v-model:priority="form.priority"
-          v-model:tag-ids="form.tag_ids"
+          v-model:due-at="dueAt"
+          v-model:due-on="dueOn"
+          v-model:recurrence="recurrence"
+          v-model:project-id="projectId"
+          v-model:priority="priority"
+          v-model:tag-ids="tagIds"
           :form-id="formId"
           :task="task"
           :errors="form.errors"

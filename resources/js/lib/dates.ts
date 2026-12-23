@@ -6,7 +6,7 @@ export const timeZone = getLocalTimeZone();
 
 type Due = Pick<Task, 'due_at' | 'due_on' | 'completed_at'>;
 
-function calendarDate(date: Date) {
+export function calendarDate(date: Date) {
   return toCalendarDate(fromDate(date, timeZone));
 }
 

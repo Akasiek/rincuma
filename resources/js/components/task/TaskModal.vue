@@ -42,12 +42,10 @@ function closeOnHandledEscape(event: KeyboardEvent) {
   }
 }
 
+/** Waits a moment: Tiptap puts the new task's name field on the page only after the modal has opened. */
 function focusName(event: Event) {
-  const name = document.getElementById(`${props.formId}-name`);
-  if (name) {
-    event.preventDefault();
-    name.focus();
-  }
+  event.preventDefault();
+  setTimeout(() => document.getElementById(`${props.formId}-name`)?.focus());
 }
 </script>
 
